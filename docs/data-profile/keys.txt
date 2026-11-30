@@ -1,0 +1,1141 @@
+1243 /info
+1243 /info/balls_per_over
+1192 /info/city
+1243 /info/dates
+1243 /info/event
+1169 /info/event/match_number
+1243 /info/event/name
+74 /info/event/stage
+1243 /info/gender
+1243 /info/match_type
+1243 /info/officials
+1243 /info/officials/match_referees
+1219 /info/officials/reserve_umpires
+1239 /info/officials/tv_umpires
+1243 /info/officials/umpires
+1243 /info/outcome
+1218 /info/outcome/by
+558 /info/outcome/by/runs
+660 /info/outcome/by/wickets
+16 /info/outcome/eliminator
+23 /info/outcome/method
+25 /info/outcome/result
+1218 /info/outcome/winner
+1243 /info/overs
+1234 /info/player_of_match
+1243 /info/players
+266 /info/players/Chennai Super Kings
+75 /info/players/Deccan Chargers
+120 /info/players/Delhi Capitals
+161 /info/players/Delhi Daredevils
+30 /info/players/Gujarat Lions
+77 /info/players/Gujarat Titans
+190 /info/players/Kings XI Punjab
+14 /info/players/Kochi Tuskers Kerala
+278 /info/players/Kolkata Knight Riders
+72 /info/players/Lucknow Super Giants
+291 /info/players/Mumbai Indians
+46 /info/players/Pune Warriors
+88 /info/players/Punjab Kings
+251 /info/players/Rajasthan Royals
+16 /info/players/Rising Pune Supergiant
+14 /info/players/Rising Pune Supergiants
+240 /info/players/Royal Challengers Bangalore
+46 /info/players/Royal Challengers Bengaluru
+211 /info/players/Sunrisers Hyderabad
+1243 /info/registry
+1243 /info/registry/people
+31 /info/registry/people/A Ashish Reddy
+66 /info/registry/people/A Badoni
+37 /info/registry/people/A Bengeri
+12 /info/registry/people/A Chandila
+7 /info/registry/people/A Chopra
+5 /info/registry/people/A Choudhary
+1 /info/registry/people/A Dananjaya
+32 /info/registry/people/A Deshmukh
+3 /info/registry/people/A Flintoff
+25 /info/registry/people/A Kamboj
+8 /info/registry/people/A Kripal Singh
+42 /info/registry/people/A Kumble
+28 /info/registry/people/A Manohar
+13 /info/registry/people/A Mhatre
+162 /info/registry/people/A Mishra
+16 /info/registry/people/A Mithun
+4 /info/registry/people/A Mukund
+82 /info/registry/people/A Nand Kishore
+88 /info/registry/people/A Nehra
+1 /info/registry/people/A Nel
+49 /info/registry/people/A Nortje
+35 /info/registry/people/A Raghuvanshi
+23 /info/registry/people/A Singh
+39 /info/registry/people/A Symonds
+1 /info/registry/people/A Tomar
+46 /info/registry/people/A Totre
+2 /info/registry/people/A Uniyal
+22 /info/registry/people/A Zampa
+7 /info/registry/people/AA Bilakhia
+13 /info/registry/people/AA Chavan
+21 /info/registry/people/AA Jhunjhunwala
+1 /info/registry/people/AA Kazi
+4 /info/registry/people/AA Kulkarni
+1 /info/registry/people/AA Noffke
+42 /info/registry/people/AB Agarkar
+3 /info/registry/people/AB Barath
+78 /info/registry/people/AB Dinda
+10 /info/registry/people/AB McDonald
+184 /info/registry/people/AB de Villiers
+7 /info/registry/people/AC Blizzard
+80 /info/registry/people/AC Gilchrist
+15 /info/registry/people/AC Thomas
+9 /info/registry/people/AC Voges
+6 /info/registry/people/AD Hales
+13 /info/registry/people/AD Mascarenhas
+49 /info/registry/people/AD Mathews
+14 /info/registry/people/AD Nath
+139 /info/registry/people/AD Russell
+11 /info/registry/people/AF Milne
+12 /info/registry/people/AG Murtaza
+5 /info/registry/people/AG Paunikar
+6 /info/registry/people/AG Wharf
+92 /info/registry/people/AJ Finch
+8 /info/registry/people/AJ Hosein
+102 /info/registry/people/AJ Pycroft
+6 /info/registry/people/AJ Turner
+30 /info/registry/people/AJ Tye
+18 /info/registry/people/AK Argal
+225 /info/registry/people/AK Chaudhary
+69 /info/registry/people/AK Markram
+1 /info/registry/people/AK Mitra
+8 /info/registry/people/AL Hill
+29 /info/registry/people/AL Menaria
+11 /info/registry/people/AM Ghazanfar
+60 /info/registry/people/AM Nayar
+214 /info/registry/people/AM Rahane
+40 /info/registry/people/AM Saheba
+7 /info/registry/people/AM Salvi
+17 /info/registry/people/AN Ahmed
+2 /info/registry/people/AN Ghosh
+3 /info/registry/people/AP Dole
+4 /info/registry/people/AP Majumdar
+36 /info/registry/people/AP Tare
+1 /info/registry/people/AR Bawne
+179 /info/registry/people/AR Patel
+22 /info/registry/people/AS Joseph
+10 /info/registry/people/AS Pathania
+29 /info/registry/people/AS Rajpoot
+24 /info/registry/people/AS Raut
+32 /info/registry/people/AS Roy
+8 /info/registry/people/AS Yadav
+3 /info/registry/people/AT Carey
+30 /info/registry/people/AT Holdstock
+204 /info/registry/people/AT Rayudu
+3 /info/registry/people/AU Rashid
+8 /info/registry/people/AUK Pathan
+9 /info/registry/people/AV Jayaprakash
+1 /info/registry/people/AV Wankhade
+75 /info/registry/people/AY Dandekar
+1 /info/registry/people/Abdul Basith
+71 /info/registry/people/Abdul Samad
+1 /info/registry/people/Abdur Razzak
+30 /info/registry/people/Abhijit Bhattacharya
+3 /info/registry/people/Abhinandan Singh
+92 /info/registry/people/Abhishek Sharma
+36 /info/registry/people/Abishek Porel
+14 /info/registry/people/Akash Deep
+17 /info/registry/people/Akash Madhwal
+12 /info/registry/people/Akash Singh
+3 /info/registry/people/Akshat Raghuwanshi
+48 /info/registry/people/Aleem Dar
+12 /info/registry/people/Aman Hakim Khan
+17 /info/registry/people/Amit Rana
+25 /info/registry/people/Amit Sharma
+8 /info/registry/people/Anand Rajan
+24 /info/registry/people/Aniket Verma
+5 /info/registry/people/Anirudh Singh
+20 /info/registry/people/Anish Sahasrabudhe
+22 /info/registry/people/Ankit Sharma
+7 /info/registry/people/Ankit Soni
+10 /info/registry/people/Anmolpreet Singh
+26 /info/registry/people/Anuj Rawat
+23 /info/registry/people/Anureet Singh
+6 /info/registry/people/Arjun Tendulkar
+26 /info/registry/people/Arshad Khan
+1 /info/registry/people/Arshad Khan (2)
+97 /info/registry/people/Arshdeep Singh
+58 /info/registry/people/Asad Rauf
+7 /info/registry/people/Ashok Sharma
+32 /info/registry/people/Ashutosh Sharma
+10 /info/registry/people/Ashwani Kumar
+10 /info/registry/people/Atharva Taide
+5 /info/registry/people/Auqib Nabi
+82 /info/registry/people/Avesh Khan
+23 /info/registry/people/Azhar Mahmood
+20 /info/registry/people/Azmatullah Omarzai
+15 /info/registry/people/B Akhil
+1 /info/registry/people/B Aparajith
+24 /info/registry/people/B Chipli
+2 /info/registry/people/B Geeves
+3 /info/registry/people/B Indrajith
+206 /info/registry/people/B Kumar
+9 /info/registry/people/B Laughlin
+38 /info/registry/people/B Lee
+2 /info/registry/people/B Muzarabani
+57 /info/registry/people/B Sai Sudharsan
+6 /info/registry/people/B Stanlake
+5 /info/registry/people/B Sumanth
+6 /info/registry/people/B Vij
+17 /info/registry/people/BA Bhatt
+45 /info/registry/people/BA Stokes
+10 /info/registry/people/BAW Mendis
+110 /info/registry/people/BB McCullum
+9 /info/registry/people/BB Samantray
+24 /info/registry/people/BB Sran
+21 /info/registry/people/BCJ Cutting
+7 /info/registry/people/BE Hendricks
+50 /info/registry/people/BF Bowden
+28 /info/registry/people/BG Jerling
+1 /info/registry/people/BJ Dwarshuis
+1 /info/registry/people/BJ Haddin
+66 /info/registry/people/BJ Hodge
+8 /info/registry/people/BJ Rohrer
+15 /info/registry/people/BK Ravi
+1 /info/registry/people/BKG Mendis
+3 /info/registry/people/BMAJ Mendis
+100 /info/registry/people/BNJ Oxenford
+54 /info/registry/people/BR Doctrove
+4 /info/registry/people/BR Dunk
+1 /info/registry/people/BR Sharath
+17 /info/registry/people/BW Hilfenhaus
+25 /info/registry/people/Basil Thampi
+25 /info/registry/people/Bhavesh Patel
+33 /info/registry/people/Bipul Sharma
+13 /info/registry/people/Brijesh Sharma
+10 /info/registry/people/C Bosch
+14 /info/registry/people/C Connolly
+1 /info/registry/people/C Ganapathy
+43 /info/registry/people/C Green
+1 /info/registry/people/C Madan
+13 /info/registry/people/C Munro
+3 /info/registry/people/C Nanda
+20 /info/registry/people/C Sakariya
+162 /info/registry/people/C Shamshuddin
+25 /info/registry/people/C de Grandhomme
+15 /info/registry/people/CA Ingram
+42 /info/registry/people/CA Lynn
+30 /info/registry/people/CA Pujara
+131 /info/registry/people/CB Gaffaney
+141 /info/registry/people/CH Gayle
+10 /info/registry/people/CH Lloyd
+81 /info/registry/people/CH Morris
+30 /info/registry/people/CJ Anderson
+1 /info/registry/people/CJ Dala
+9 /info/registry/people/CJ Ferguson
+2 /info/registry/people/CJ Green
+36 /info/registry/people/CJ Jordan
+2 /info/registry/people/CJ McKay
+5 /info/registry/people/CK Kapugedera
+7 /info/registry/people/CK Langeveldt
+121 /info/registry/people/CK Nandan
+47 /info/registry/people/CL White
+13 /info/registry/people/CM Gautam
+17 /info/registry/people/CR Brathwaite
+21 /info/registry/people/CR Woakes
+10 /info/registry/people/CRD Fernando
+94 /info/registry/people/CV Varun
+33 /info/registry/people/Chinmay Sharma
+12 /info/registry/people/Chirra Ravikanthreddy
+28 /info/registry/people/D Brevis
+20 /info/registry/people/D Ferreira
+35 /info/registry/people/D Govindjee
+1 /info/registry/people/D Jansen
+3 /info/registry/people/D Kalyankrishna
+1 /info/registry/people/D Madushanka
+91 /info/registry/people/D Padikkal
+7 /info/registry/people/D Pretorius
+6 /info/registry/people/D Salunkhe
+19 /info/registry/people/D Wiese
+2 /info/registry/people/D du Preez
+156 /info/registry/people/DA Miller
+2 /info/registry/people/DA Payne
+185 /info/registry/people/DA Warner
+1 /info/registry/people/DAJ Bracewell
+31 /info/registry/people/DB Das
+32 /info/registry/people/DB Ravi Teja
+6 /info/registry/people/DC Boon
+27 /info/registry/people/DE Bollinger
+6 /info/registry/people/DG Nalkande
+25 /info/registry/people/DH Yagnik
+160 /info/registry/people/DJ Bravo
+35 /info/registry/people/DJ Harper
+6 /info/registry/people/DJ Harris
+127 /info/registry/people/DJ Hooda
+64 /info/registry/people/DJ Hussey
+7 /info/registry/people/DJ Jacobs
+1 /info/registry/people/DJ Malan
+15 /info/registry/people/DJ Mitchell
+6 /info/registry/people/DJ Muthuswami
+6 /info/registry/people/DJ Thornely
+11 /info/registry/people/DJ Willey
+22 /info/registry/people/DJG Sammy
+7 /info/registry/people/DJM Short
+103 /info/registry/people/DL Chahar
+34 /info/registry/people/DL Vettori
+1 /info/registry/people/DM Bravo
+3 /info/registry/people/DNT Zoysa
+29 /info/registry/people/DP Conway
+29 /info/registry/people/DP Nannes
+9 /info/registry/people/DP Vijaykumar
+80 /info/registry/people/DPMD Jayawardene
+1 /info/registry/people/DR Martyn
+17 /info/registry/people/DR Sams
+8 /info/registry/people/DR Shorey
+91 /info/registry/people/DR Smith
+92 /info/registry/people/DS Kulkarni
+2 /info/registry/people/DS Lehmann
+32 /info/registry/people/DS Manohar
+23 /info/registry/people/DS Rathi
+51 /info/registry/people/DT Christian
+2 /info/registry/people/DT Patil
+2 /info/registry/people/DV Malewar
+95 /info/registry/people/DW Steyn
+57 /info/registry/people/Dhruv Jurel
+27 /info/registry/people/E Lewis
+22 /info/registry/people/E Malinga
+8 /info/registry/people/EC Hendrikse
+83 /info/registry/people/EJG Morgan
+4 /info/registry/people/ER Dwivedi
+3 /info/registry/people/F Behardien
+1 /info/registry/people/F Gomes
+155 /info/registry/people/F du Plessis
+5 /info/registry/people/FA Allen
+11 /info/registry/people/FH Allen
+6 /info/registry/people/FH Edwards
+11 /info/registry/people/FM Engineer
+14 /info/registry/people/FY Fazal
+12 /info/registry/people/Fazalhaq Farooqi
+14 /info/registry/people/G Coetzee
+154 /info/registry/people/G Gambhir
+9 /info/registry/people/GA Pratapkumar
+9 /info/registry/people/GAV Baxter
+21 /info/registry/people/GB Hogg
+29 /info/registry/people/GC Smith
+6 /info/registry/people/GC Viljoen
+14 /info/registry/people/GD McGrath
+15 /info/registry/people/GD Phillips
+40 /info/registry/people/GF Labrooy
+3 /info/registry/people/GF Linde
+24 /info/registry/people/GH Vihari
+5 /info/registry/people/GHS Garton
+41 /info/registry/people/GJ Bailey
+141 /info/registry/people/GJ Maxwell
+1 /info/registry/people/GR Napier
+38 /info/registry/people/GR Sadashiv Iyer
+19 /info/registry/people/GR Viswanath
+3 /info/registry/people/GS Sandhu
+4 /info/registry/people/Gagandeep Singh
+2 /info/registry/people/Gulbadin Naib
+8 /info/registry/people/Gurjapneet Singh
+41 /info/registry/people/Gurkeerat Singh
+1 /info/registry/people/Gurnoor Brar
+1 /info/registry/people/H Das
+65 /info/registry/people/H Klaasen
+2 /info/registry/people/H Sharma
+76 /info/registry/people/HAS Khalid
+11 /info/registry/people/HC Brook
+133 /info/registry/people/HDPK Dharmasena
+3 /info/registry/people/HE van der Dussen
+8 /info/registry/people/HF Gurney
+36 /info/registry/people/HH Gibbs
+163 /info/registry/people/HH Pandya
+16 /info/registry/people/HM Amla
+13 /info/registry/people/HR Shokeen
+3 /info/registry/people/HS Sekhon
+123 /info/registry/people/HV Patel
+163 /info/registry/people/Harbhajan Singh
+28 /info/registry/people/Harmeet Singh
+51 /info/registry/people/Harpreet Brar
+9 /info/registry/people/Harpreet Singh
+11 /info/registry/people/Harsh Dubey
+33 /info/registry/people/Harshit Rana
+10 /info/registry/people/Himmat Singh
+1 /info/registry/people/I Malhotra
+117 /info/registry/people/I Sharma
+10 /info/registry/people/I Shivram
+10 /info/registry/people/I Udana
+25 /info/registry/people/IC Pandey
+1 /info/registry/people/IC Porel
+9 /info/registry/people/IJ Gould
+103 /info/registry/people/IK Pathan
+18 /info/registry/people/IL Howell
+7 /info/registry/people/IR Jaggi
+8 /info/registry/people/IR Siddiqui
+8 /info/registry/people/IS Sodhi
+59 /info/registry/people/Imran Tahir
+49 /info/registry/people/Iqbal Abdulla
+134 /info/registry/people/Ishan Kishan
+3 /info/registry/people/J Arunkumar
+34 /info/registry/people/J Botha
+16 /info/registry/people/J Fraser-McGurk
+11 /info/registry/people/J Little
+105 /info/registry/people/J Madanagopal
+13 /info/registry/people/J Overton
+231 /info/registry/people/J Srinath
+28 /info/registry/people/J Suchith
+11 /info/registry/people/J Syed Mohammad
+10 /info/registry/people/J Theron
+22 /info/registry/people/J Yadav
+6 /info/registry/people/JA Duffy
+90 /info/registry/people/JA Morkel
+4 /info/registry/people/JA Richardson
+68 /info/registry/people/JC Archer
+138 /info/registry/people/JC Buttler
+38 /info/registry/people/JD Cloete
+29 /info/registry/people/JD Ryder
+116 /info/registry/people/JD Unadkat
+18 /info/registry/people/JDP Oram
+14 /info/registry/people/JDS Neesham
+3 /info/registry/people/JE Root
+5 /info/registry/people/JE Taylor
+20 /info/registry/people/JEC Franklin
+10 /info/registry/people/JG Bethell
+98 /info/registry/people/JH Kallis
+158 /info/registry/people/JJ Bumrah
+21 /info/registry/people/JJ Roy
+3 /info/registry/people/JJ van der Wath
+1 /info/registry/people/JL Denly
+10 /info/registry/people/JL Pattinson
+52 /info/registry/people/JM Bairstow
+1 /info/registry/people/JM Cox
+5 /info/registry/people/JM Kemp
+71 /info/registry/people/JM Sharma
+57 /info/registry/people/JO Holder
+17 /info/registry/people/JP Behrendorff
+85 /info/registry/people/JP Duminy
+60 /info/registry/people/JP Faulkner
+17 /info/registry/people/JP Inglis
+4 /info/registry/people/JPR Scantlebury-Searles
+52 /info/registry/people/JR Hazlewood
+21 /info/registry/people/JR Hopes
+5 /info/registry/people/JR Philippe
+3 /info/registry/people/JW Hastings
+1 /info/registry/people/Jalaj S Saxena
+1 /info/registry/people/Jasbir Singh
+8 /info/registry/people/Jaskaran Singh
+16 /info/registry/people/Joginder Sharma
+41 /info/registry/people/K Bharatan
+22 /info/registry/people/K Goel
+41 /info/registry/people/K Gowtham
+42 /info/registry/people/K Hariharan
+16 /info/registry/people/K Kartikeya
+27 /info/registry/people/K Kelkar
+9 /info/registry/people/K Khejroliya
+101 /info/registry/people/K Rabada
+2 /info/registry/people/K Santokie
+3 /info/registry/people/K Sharma
+83 /info/registry/people/K Srinath
+80 /info/registry/people/K Srinivasan
+27 /info/registry/people/K Swaroopanand
+3 /info/registry/people/K Upadhyay
+3 /info/registry/people/K Yadav
+15 /info/registry/people/KA Jamieson
+2 /info/registry/people/KA Maharaj
+189 /info/registry/people/KA Pollard
+2 /info/registry/people/KAJ Roach
+18 /info/registry/people/KB Arun Karthik
+11 /info/registry/people/KC Cariappa
+71 /info/registry/people/KC Sangakkara
+257 /info/registry/people/KD Karthik
+1 /info/registry/people/KH Devdhar
+10 /info/registry/people/KH Hurter
+158 /info/registry/people/KH Pandya
+5 /info/registry/people/KJ Abbott
+76 /info/registry/people/KK Ahmed
+25 /info/registry/people/KK Cooper
+91 /info/registry/people/KK Nair
+16 /info/registry/people/KL Nagarkoti
+160 /info/registry/people/KL Rahul
+7 /info/registry/people/KM Asif
+17 /info/registry/people/KM Gandhi
+95 /info/registry/people/KM Jadhav
+9 /info/registry/people/KMA Paul
+5 /info/registry/people/KMDN Kulasekara
+193 /info/registry/people/KN Ananthapadmanabhan
+15 /info/registry/people/KP Appanna
+36 /info/registry/people/KP Pietersen
+13 /info/registry/people/KR Mayers
+12 /info/registry/people/KR Sen
+11 /info/registry/people/KS Bharat
+1 /info/registry/people/KS Rathore
+3 /info/registry/people/KS Sharma
+79 /info/registry/people/KS Williamson
+4 /info/registry/people/KT Maphaka
+90 /info/registry/people/KV Sharma
+15 /info/registry/people/KW Richardson
+6 /info/registry/people/Kamran Akmal
+9 /info/registry/people/Kamran Khan
+9 /info/registry/people/Karanveer Singh
+1 /info/registry/people/Karim Janat
+11 /info/registry/people/Kartik Sharma
+34 /info/registry/people/Kartik Tyagi
+3 /info/registry/people/Krish Bhagat
+111 /info/registry/people/Kuldeep Yadav
+5 /info/registry/people/Kumar Kushagra
+3 /info/registry/people/L Ablish
+73 /info/registry/people/L Balaji
+28 /info/registry/people/L Ngidi
+5 /info/registry/people/L Ronchi
+2 /info/registry/people/L Wood
+5 /info/registry/people/LA Carseldine
+18 /info/registry/people/LA Pomersbach
+2 /info/registry/people/LB Williams
+7 /info/registry/people/LE Plunkett
+2 /info/registry/people/LG Pretorius
+52 /info/registry/people/LH Ferguson
+1 /info/registry/people/LI Meriwala
+7 /info/registry/people/LJ Wright
+29 /info/registry/people/LMP Simmons
+3 /info/registry/people/LPC Silva
+49 /info/registry/people/LR Shukla
+55 /info/registry/people/LRPL Taylor
+52 /info/registry/people/LS Livingstone
+29 /info/registry/people/Lalit Yadav
+1 /info/registry/people/Liton Das
+44 /info/registry/people/M Ashwin
+84 /info/registry/people/M Erasmus
+49 /info/registry/people/M Jansen
+30 /info/registry/people/M Kaif
+56 /info/registry/people/M Kartik
+4 /info/registry/people/M Klinger
+37 /info/registry/people/M Krishnadas
+16 /info/registry/people/M Kuppuraj
+55 /info/registry/people/M Manhas
+40 /info/registry/people/M Markande
+70 /info/registry/people/M Morkel
+66 /info/registry/people/M Muralitharan
+118 /info/registry/people/M Nayyar
+9 /info/registry/people/M Ntini
+33 /info/registry/people/M Pathirana
+78 /info/registry/people/M Prasidh Krishna
+18 /info/registry/people/M Rawat
+64 /info/registry/people/M Shahrukh Khan
+9 /info/registry/people/M Siddharth
+38 /info/registry/people/M Theekshana
+5 /info/registry/people/M Tiwari
+106 /info/registry/people/M Vijay
+56 /info/registry/people/M Vohra
+5 /info/registry/people/M de Lange
+131 /info/registry/people/MA Agarwal
+50 /info/registry/people/MA Gough
+4 /info/registry/people/MA Khote
+58 /info/registry/people/MA Starc
+5 /info/registry/people/MA Wood
+1 /info/registry/people/MB Parmar
+64 /info/registry/people/MC Henriques
+7 /info/registry/people/MC Juneja
+10 /info/registry/people/MD Choudhary
+18 /info/registry/people/MD Mishra
+10 /info/registry/people/MD Shanaka
+2 /info/registry/people/MDKJ Perera
+59 /info/registry/people/MEK Hussey
+20 /info/registry/people/MF Maharoof
+5 /info/registry/people/MG Bracewell
+54 /info/registry/people/MG Johnson
+1 /info/registry/people/MG Neser
+6 /info/registry/people/MJ Clarke
+13 /info/registry/people/MJ Guptill
+9 /info/registry/people/MJ Henry
+12 /info/registry/people/MJ Lumb
+56 /info/registry/people/MJ McClenaghan
+1 /info/registry/people/MJ Owen
+36 /info/registry/people/MJ Santner
+5 /info/registry/people/MJ Suthar
+42 /info/registry/people/MK Lomror
+182 /info/registry/people/MK Pandey
+99 /info/registry/people/MK Tiwary
+32 /info/registry/people/ML Hayden
+73 /info/registry/people/MM Ali
+63 /info/registry/people/MM Patel
+120 /info/registry/people/MM Sharma
+15 /info/registry/people/MN Samuels
+5 /info/registry/people/MN van Wyk
+1 /info/registry/people/MP Breetzke
+123 /info/registry/people/MP Stoinis
+10 /info/registry/people/MP Yadav
+18 /info/registry/people/MR Benson
+68 /info/registry/people/MR Marsh
+1 /info/registry/people/MR Singh
+3 /info/registry/people/MS Bhandage
+39 /info/registry/people/MS Bisla
+277 /info/registry/people/MS Dhoni
+44 /info/registry/people/MS Gony
+3 /info/registry/people/MS Mahal
+15 /info/registry/people/MS Wade
+7 /info/registry/people/MSS Ranawat
+31 /info/registry/people/MV Boucher
+48 /info/registry/people/MV Saidharshan Kumar
+8 /info/registry/people/MW Brown
+10 /info/registry/people/MW Short
+111 /info/registry/people/Mandeep Singh
+1 /info/registry/people/Mashrafe Mortaza
+8 /info/registry/people/Mayank Dagar
+1 /info/registry/people/Mayank Rawat
+1 /info/registry/people/Milind Kumar
+8 /info/registry/people/Misbah-ul-Haq
+8 /info/registry/people/Mohamad Rafi
+1 /info/registry/people/Mohammad Ashraful
+8 /info/registry/people/Mohammad Asif
+8 /info/registry/people/Mohammad Hafeez
+24 /info/registry/people/Mohammad Nabi
+132 /info/registry/people/Mohammed Shami
+125 /info/registry/people/Mohammed Siraj
+1 /info/registry/people/Mohit Rathee
+31 /info/registry/people/Mohsin Khan
+1 /info/registry/people/Monu Kumar
+20 /info/registry/people/Mujeeb Ur Rahman
+24 /info/registry/people/Mukesh Choudhary
+42 /info/registry/people/Mukesh Kumar
+1 /info/registry/people/Musheer Khan
+60 /info/registry/people/Mustafizur Rahman
+18 /info/registry/people/N Burger
+13 /info/registry/people/N Jagadeesan
+45 /info/registry/people/N Pandit
+104 /info/registry/people/N Pooran
+127 /info/registry/people/N Rana
+10 /info/registry/people/N Saini
+8 /info/registry/people/N Sindhu
+8 /info/registry/people/N Thushara
+45 /info/registry/people/N Wadhera
+42 /info/registry/people/NA Patwardhan
+1 /info/registry/people/NA Saini
+2 /info/registry/people/NB Singh
+4 /info/registry/people/ND Doshi
+46 /info/registry/people/NJ Llong
+3 /info/registry/people/NJ Maddinson
+1 /info/registry/people/NJ Rimmington
+9 /info/registry/people/NK Patel
+3 /info/registry/people/NL McCullum
+38 /info/registry/people/NLTC Perera
+39 /info/registry/people/NM Coulter-Nile
+4 /info/registry/people/NS Naik
+18 /info/registry/people/NT Ellis
+113 /info/registry/people/NV Ojha
+38 /info/registry/people/Naman Dhir
+33 /info/registry/people/Navdeep Saini
+73 /info/registry/people/Navdeep Singh
+18 /info/registry/people/Naveen-ul-Haq
+42 /info/registry/people/Nithish Kumar Reddy
+202 /info/registry/people/Nitin Menon
+51 /info/registry/people/Noor Ahmad
+4 /info/registry/people/O Thomas
+23 /info/registry/people/OA Shah
+8 /info/registry/people/OC McCoy
+6 /info/registry/people/OF Smith
+6 /info/registry/people/P Amarnath
+33 /info/registry/people/P Awana
+3 /info/registry/people/P Chopra
+20 /info/registry/people/P Dharmani
+14 /info/registry/people/P Dogra
+8 /info/registry/people/P Dubey
+31 /info/registry/people/P Joshi
+119 /info/registry/people/P Kumar
+51 /info/registry/people/P Negi
+10 /info/registry/people/P Nissanka
+8 /info/registry/people/P Parameswaran
+1 /info/registry/people/P Prasanth
+1 /info/registry/people/P Ray Barman
+5 /info/registry/people/P Sahu
+66 /info/registry/people/P Simran Singh
+5 /info/registry/people/P Suyal
+139 /info/registry/people/PA Patel
+12 /info/registry/people/PA Reddy
+13 /info/registry/people/PBB Rajapaksa
+23 /info/registry/people/PC Valthaty
+8 /info/registry/people/PD Collingwood
+40 /info/registry/people/PD Salt
+60 /info/registry/people/PG Pathak
+2 /info/registry/people/PH Solanki
+5 /info/registry/people/PHKD Mendis
+80 /info/registry/people/PJ Cummins
+43 /info/registry/people/PJ Sangwan
+24 /info/registry/people/PK Garg
+6 /info/registry/people/PK Khakhar
+17 /info/registry/people/PM Joshi
+2 /info/registry/people/PM Sarvesh Kumar
+9 /info/registry/people/PN Mankad
+192 /info/registry/people/PP Chawla
+7 /info/registry/people/PP Hinge
+92 /info/registry/people/PP Ojha
+79 /info/registry/people/PP Shaw
+40 /info/registry/people/PR Reiffel
+16 /info/registry/people/PR Shah
+6 /info/registry/people/PR Veer
+2 /info/registry/people/PSP Handscomb
+33 /info/registry/people/PV Tambe
+21 /info/registry/people/PVD Chameera
+2 /info/registry/people/PVSN Raju
+1 /info/registry/people/PWA Mulder
+37 /info/registry/people/PWH de Silva
+17 /info/registry/people/Pankaj Singh
+11 /info/registry/people/Parvez Rasool
+75 /info/registry/people/Prakash Bhatt
+3 /info/registry/people/Premdip Chatterjee
+20 /info/registry/people/Prince Yadav
+31 /info/registry/people/Priyansh Arya
+118 /info/registry/people/Q de Kock
+219 /info/registry/people/R Ashwin
+95 /info/registry/people/R Bhatia
+3 /info/registry/people/R Bishnoi
+42 /info/registry/people/R Dhawan
+89 /info/registry/people/R Dravid
+1 /info/registry/people/R Goyal
+18 /info/registry/people/R McLaren
+4 /info/registry/people/R Minz
+2 /info/registry/people/R Ninan
+104 /info/registry/people/R Pandit
+97 /info/registry/people/R Parag
+41 /info/registry/people/R Powell
+6 /info/registry/people/R Rajesh Kannan
+12 /info/registry/people/R Rampaul
+18 /info/registry/people/R Ravindra
+4 /info/registry/people/R Risodkar
+28 /info/registry/people/R Sai Kishore
+1 /info/registry/people/R Sanjay Yadav
+36 /info/registry/people/R Sathish
+20 /info/registry/people/R Seth
+7 /info/registry/people/R Shankar
+44 /info/registry/people/R Sharma
+33 /info/registry/people/R Shepherd
+8 /info/registry/people/R Shukla
+6 /info/registry/people/R Smaran
+11 /info/registry/people/R Subramanian
+126 /info/registry/people/R Tewatia
+105 /info/registry/people/R Vinay Kumar
+12 /info/registry/people/RA Bawa
+268 /info/registry/people/RA Jadeja
+1 /info/registry/people/RA Shaikh
+100 /info/registry/people/RA Tripathi
+7 /info/registry/people/RB Richardson
+43 /info/registry/people/RB Tiffin
+81 /info/registry/people/RD Chahar
+85 /info/registry/people/RD Gaikwad
+26 /info/registry/people/RD Rickelton
+47 /info/registry/people/RE Koertzen
+6 /info/registry/people/RE Levi
+21 /info/registry/people/RE van der Merwe
+2 /info/registry/people/RG More
+281 /info/registry/people/RG Sharma
+3 /info/registry/people/RJ Gleeson
+37 /info/registry/people/RJ Harris
+5 /info/registry/people/RJ Peterson
+7 /info/registry/people/RJ Quiney
+77 /info/registry/people/RJ Tucker
+6 /info/registry/people/RJW Topley
+4 /info/registry/people/RK Bhui
+46 /info/registry/people/RK Illingworth
+75 /info/registry/people/RK Singh
+37 /info/registry/people/RM Deshpande
+57 /info/registry/people/RM Patidar
+29 /info/registry/people/RN ten Doeschate
+18 /info/registry/people/RP Meredith
+82 /info/registry/people/RP Singh
+1 /info/registry/people/RR Bhatkal
+1 /info/registry/people/RR Bose
+17 /info/registry/people/RR Jadeja
+139 /info/registry/people/RR Pant
+27 /info/registry/people/RR Powar
+10 /info/registry/people/RR Raje
+23 /info/registry/people/RR Rossouw
+4 /info/registry/people/RR Sarwan
+24 /info/registry/people/RS Bopara
+2 /info/registry/people/RS Gavaskar
+1 /info/registry/people/RS Ghosh
+2 /info/registry/people/RS Hangargekar
+59 /info/registry/people/RS Madugalle
+78 /info/registry/people/RS Mahanama
+5 /info/registry/people/RS Sodhi
+10 /info/registry/people/RT Ponting
+13 /info/registry/people/RV Gomez
+10 /info/registry/people/RV Patel
+1 /info/registry/people/RV Pawar
+205 /info/registry/people/RV Uthappa
+1 /info/registry/people/RW Price
+6 /info/registry/people/Raghu Sharma
+18 /info/registry/people/Rahmanullah Gurbaz
+28 /info/registry/people/Raju Mukherjee
+42 /info/registry/people/Ramandeep Singh
+153 /info/registry/people/Rashid Khan
+25 /info/registry/people/Rasikh Salam
+87 /info/registry/people/Ravi Bishnoi
+2 /info/registry/people/Ravi Singh
+20 /info/registry/people/S Anirudha
+38 /info/registry/people/S Aravind
+13 /info/registry/people/S Arora
+63 /info/registry/people/S Asnani
+12 /info/registry/people/S Badree
+94 /info/registry/people/S Badrinath
+1 /info/registry/people/S Banerjee
+3 /info/registry/people/S Chanderpaul
+20 /info/registry/people/S Chaturvedi
+39 /info/registry/people/S Das
+223 /info/registry/people/S Dhawan
+8 /info/registry/people/S Dua
+92 /info/registry/people/S Dube
+10 /info/registry/people/S George
+52 /info/registry/people/S Gopal
+1 /info/registry/people/S Joseph
+55 /info/registry/people/S Kaul
+10 /info/registry/people/S Kaushik
+9 /info/registry/people/S Ladda
+9 /info/registry/people/S Lamichhane
+1 /info/registry/people/S Midhun
+72 /info/registry/people/S Nadeem
+7 /info/registry/people/S Narwal
+11 /info/registry/people/S Rana
+8 /info/registry/people/S Randiv
+200 /info/registry/people/S Ravi
+10 /info/registry/people/S Sandeep Warrier
+22 /info/registry/people/S Sohal
+44 /info/registry/people/S Sreesanth
+2 /info/registry/people/S Sriram
+14 /info/registry/people/S Tyagi
+39 /info/registry/people/S Venkataraghavan
+9 /info/registry/people/S Vidyut
+3 /info/registry/people/SA Abbott
+20 /info/registry/people/SA Asnodkar
+2 /info/registry/people/SA Satbhai
+179 /info/registry/people/SA Yadav
+12 /info/registry/people/SB Bangar
+20 /info/registry/people/SB Dubey
+59 /info/registry/people/SB Jakati
+4 /info/registry/people/SB Joshi
+12 /info/registry/people/SB Styris
+8 /info/registry/people/SB Wagh
+59 /info/registry/people/SC Ganguly
+2 /info/registry/people/SC Kuggeleijn
+11 /info/registry/people/SD Chitnis
+8 /info/registry/people/SD Fry
+9 /info/registry/people/SD Hope
+1 /info/registry/people/SD Lad
+10 /info/registry/people/SD Ranade
+8 /info/registry/people/SE Bond
+71 /info/registry/people/SE Marsh
+31 /info/registry/people/SE Rutherford
+12 /info/registry/people/SH Johnson
+12 /info/registry/people/SJ Davis
+9 /info/registry/people/SJ Nogajski
+14 /info/registry/people/SJ Srivastava
+64 /info/registry/people/SJA Taufel
+1 /info/registry/people/SK Porel
+204 /info/registry/people/SK Raina
+6 /info/registry/people/SK Rasheed
+52 /info/registry/people/SK Tarapore
+76 /info/registry/people/SK Trivedi
+55 /info/registry/people/SK Warne
+122 /info/registry/people/SL Malinga
+31 /info/registry/people/SL Shastri
+2 /info/registry/people/SM Boland
+64 /info/registry/people/SM Curran
+3 /info/registry/people/SM Harwood
+11 /info/registry/people/SM Katich
+13 /info/registry/people/SM Pollock
+8 /info/registry/people/SMSM Senanayake
+12 /info/registry/people/SN Bandekar
+60 /info/registry/people/SN Khan
+114 /info/registry/people/SN Thakur
+94 /info/registry/people/SO Hetmyer
+10 /info/registry/people/SP Fleming
+32 /info/registry/people/SP Goswami
+9 /info/registry/people/SP Jackson
+201 /info/registry/people/SP Narine
+105 /info/registry/people/SPD Smith
+4 /info/registry/people/SR Dubey
+78 /info/registry/people/SR Tendulkar
+145 /info/registry/people/SR Watson
+1 /info/registry/people/SS Agarwal
+6 /info/registry/people/SS Cottrell
+34 /info/registry/people/SS Hazare
+147 /info/registry/people/SS Iyer
+2 /info/registry/people/SS Mishra
+1 /info/registry/people/SS Mundhe
+13 /info/registry/people/SS Prabhudessai
+2 /info/registry/people/SS Raul
+2 /info/registry/people/SS Sarkar
+2 /info/registry/people/SS Shaikh
+92 /info/registry/people/SS Tiwary
+2 /info/registry/people/SSB Magala
+30 /info/registry/people/ST Jayasuriya
+95 /info/registry/people/STR Binny
+4 /info/registry/people/SU Parakh
+190 /info/registry/people/SV Samson
+30 /info/registry/people/SW Billings
+21 /info/registry/people/SW Tait
+2 /info/registry/people/SZ Mulani
+20 /info/registry/people/Sachin Baby
+11 /info/registry/people/Sakib Hussain
+1 /info/registry/people/Salil Arora
+7 /info/registry/people/Salman Butt
+28 /info/registry/people/Sameer Rizvi
+142 /info/registry/people/Sandeep Sharma
+9 /info/registry/people/Sanjay Verma
+6 /info/registry/people/Sanvir Singh
+3 /info/registry/people/Saurav Chauhan
+1 /info/registry/people/Sediqullah Atal
+63 /info/registry/people/Shahbaz Ahmed
+10 /info/registry/people/Shahid Afridi
+72 /info/registry/people/Shakib Al Hasan
+51 /info/registry/people/Shakti Singh
+54 /info/registry/people/Shashank Singh
+34 /info/registry/people/Shivam Mavi
+5 /info/registry/people/Shivam Sharma
+1 /info/registry/people/Shivam Singh
+13 /info/registry/people/Shivang Kumar
+8 /info/registry/people/Shoaib Ahmed
+3 /info/registry/people/Shoaib Akhtar
+9 /info/registry/people/Shoaib Malik
+134 /info/registry/people/Shubman Gill
+9 /info/registry/people/Sikandar Raza
+14 /info/registry/people/Simarjeet Singh
+11 /info/registry/people/Sohail Tanvir
+1 /info/registry/people/Sonu Yadav
+1 /info/registry/people/Subhransu Senapati
+2 /info/registry/people/Subroto Das
+5 /info/registry/people/Sumit Kumar
+1 /info/registry/people/Sunny Gupta
+6 /info/registry/people/Sunny Singh
+12 /info/registry/people/Suryansh Shedge
+39 /info/registry/people/Suyash Sharma
+14 /info/registry/people/Swapnil Singh
+2 /info/registry/people/T Banton
+2 /info/registry/people/T Dahiya
+7 /info/registry/people/T Ematty
+2 /info/registry/people/T Henderson
+3 /info/registry/people/T Kohler-Cadmore
+8 /info/registry/people/T Kohli
+1 /info/registry/people/T Mishra
+74 /info/registry/people/T Natarajan
+5 /info/registry/people/T Shamsi
+47 /info/registry/people/T Stubbs
+3 /info/registry/people/T Taibu
+6 /info/registry/people/T Thushara
+2 /info/registry/people/T Vijay
+124 /info/registry/people/TA Boult
+2 /info/registry/people/TD Paine
+54 /info/registry/people/TG Southee
+66 /info/registry/people/TH David
+8 /info/registry/people/TH Wijewardene
+13 /info/registry/people/TK Curran
+6 /info/registry/people/TL Seifert
+43 /info/registry/people/TL Suman
+52 /info/registry/people/TM Dilshan
+53 /info/registry/people/TM Head
+25 /info/registry/people/TM Srivastava
+3 /info/registry/people/TP Sudhindra
+5 /info/registry/people/TR Birt
+10 /info/registry/people/TS Mills
+53 /info/registry/people/TU Deshpande
+13 /info/registry/people/Talat Ali
+2 /info/registry/people/Tanay Thyagarajan
+1 /info/registry/people/Tanush Kotian
+48 /info/registry/people/Tapan Sharma
+1 /info/registry/people/Tejas Baroka
+68 /info/registry/people/Tilak Varma
+5 /info/registry/people/U Kaul
+2 /info/registry/people/UA Birla
+22 /info/registry/people/UBT Chand
+2 /info/registry/people/UL Dubey
+6 /info/registry/people/UT Khawaja
+148 /info/registry/people/UT Yadav
+107 /info/registry/people/UV Gandhe
+6 /info/registry/people/Umar Gul
+26 /info/registry/people/Umran Malik
+10 /info/registry/people/Urvil Patel
+1 /info/registry/people/V Kaverappa
+282 /info/registry/people/V Kohli
+108 /info/registry/people/V Narayan Kutty
+19 /info/registry/people/V Nigam
+9 /info/registry/people/V Pratap Singh
+5 /info/registry/people/V Puthur
+104 /info/registry/people/V Sehwag
+84 /info/registry/people/V Shankar
+23 /info/registry/people/V Suryavanshi
+3 /info/registry/people/V Viyaskanth
+111 /info/registry/people/VA Kulkarni
+1 /info/registry/people/VD Nerurkar
+43 /info/registry/people/VG Arora
+3 /info/registry/people/VH Zol
+160 /info/registry/people/VK Sharma
+6 /info/registry/people/VM Bandiwadekar
+17 /info/registry/people/VM Dhokre
+3 /info/registry/people/VN Kulkarni
+52 /info/registry/people/VR Aaron
+68 /info/registry/people/VR Iyer
+19 /info/registry/people/VRV Singh
+13 /info/registry/people/VS Malik
+2 /info/registry/people/VS Yeligati
+20 /info/registry/people/VVS Laxman
+17 /info/registry/people/VY Mahesh
+26 /info/registry/people/Vijaykumar Vyshak
+47 /info/registry/people/Vinod Seshan
+3 /info/registry/people/Virat Singh
+8 /info/registry/people/Vishnu Vinod
+3 /info/registry/people/Vivrant Sharma
+8 /info/registry/people/W Jaffer
+3 /info/registry/people/W O'Rourke
+12 /info/registry/people/WA Mota
+34 /info/registry/people/WD Parnell
+28 /info/registry/people/WG Jacks
+170 /info/registry/people/WP Saha
+13 /info/registry/people/WPUJC Vaas
+83 /info/registry/people/Washington Sundar
+1 /info/registry/people/X Thalaivan Sargunam
+13 /info/registry/people/XC Bartlett
+2 /info/registry/people/Y Gnaneswara Rao
+27 /info/registry/people/Y Nagar
+2 /info/registry/people/Y Prithvi Raj
+65 /info/registry/people/Y Venugopal Rao
+11 /info/registry/people/YA Abdulla
+82 /info/registry/people/YBK Jaiswal
+104 /info/registry/people/YC Barde
+174 /info/registry/people/YK Pathan
+189 /info/registry/people/YS Chahal
+5 /info/registry/people/YV Dhull
+16 /info/registry/people/YV Takawale
+43 /info/registry/people/Yash Dayal
+8 /info/registry/people/Yash Raj Punja
+22 /info/registry/people/Yash Thakur
+16 /info/registry/people/Yashpal Sharma
+8 /info/registry/people/Yashpal Singh
+1 /info/registry/people/Younis Khan
+9 /info/registry/people/Yudhvir Singh
+132 /info/registry/people/Yuvraj Singh
+99 /info/registry/people/Z Khan
+10 /info/registry/people/ZTA Ndamane
+10 /info/registry/people/Zeeshan Ansari
+1243 /info/registry/venues
+17 /info/registry/venues/Andhra Cricket Association-Visakhapatnam District Cricket Association Stadium, Visakhapatnam
+30 /info/registry/venues/Arun Jaitley Stadium
+7 /info/registry/venues/Barabati Stadium, Cuttack
+8 /info/registry/venues/Barsapara Cricket Stadium, Guwahati
+29 /info/registry/venues/Bharat Ratna Shri Atal Bihari Vajpayee Ekana Cricket Stadium, Lucknow
+27 /info/registry/venues/Brabourne Stadium, Mumbai
+3 /info/registry/venues/Buffalo Park, East London
+3 /info/registry/venues/Diamond Oval, Kimberley
+37 /info/registry/venues/Dr DY Patil Sports Academy, Navi Mumbai
+46 /info/registry/venues/Dubai International Cricket Stadium
+107 /info/registry/venues/Eden Gardens, Kolkata
+74 /info/registry/venues/Feroz Shah Kotla, Delhi
+4 /info/registry/venues/Green Park, Kanpur
+19 /info/registry/venues/Himachal Pradesh Cricket Association Stadium, Dharamsala
+9 /info/registry/venues/Holkar Cricket Stadium, Indore
+7 /info/registry/venues/JSCA International Stadium Complex, Ranchi
+15 /info/registry/venues/Kingsmead, Durban
+42 /info/registry/venues/M Chinnaswamy Stadium, Bangalore
+62 /info/registry/venues/M Chinnaswamy Stadium, Bengaluru
+98 /info/registry/venues/MA Chidambaram Stadium
+17 /info/registry/venues/Maharaja Yadavindra Singh International Cricket Stadium, New Chandigarh
+42 /info/registry/venues/Maharashtra Cricket Association Stadium, Pune
+2 /info/registry/venues/Mangaung Oval, Bloemfontein
+45 /info/registry/venues/Narendra Modi Stadium, Ahmedabad
+5 /info/registry/venues/Nehru Stadium, Kochi
+7 /info/registry/venues/Newlands, Cape Town
+30 /info/registry/venues/Punjab Cricket Association IS Bindra Stadium, Mohali, Chandigarh
+31 /info/registry/venues/Punjab Cricket Association Stadium, Mohali, Chandigarh
+90 /info/registry/venues/Rajiv Gandhi International Stadium, Uppal
+8 /info/registry/venues/Sardar Patel Stadium, Motera, Ahmedabad
+10 /info/registry/venues/Saurashtra Cricket Association Stadium, Rajkot
+68 /info/registry/venues/Sawai Mansingh Stadium, Jaipur
+8 /info/registry/venues/Shaheed Veer Narayan Singh International Stadium, Raipur
+28 /info/registry/venues/Sharjah Cricket Stadium
+37 /info/registry/venues/Sheikh Zayed Stadium, Abu Dhabi
+7 /info/registry/venues/St George's Park, Port Elizabeth
+9 /info/registry/venues/Subrata Roy Sahara Stadium, Pune
+12 /info/registry/venues/SuperSport Park, Centurion
+3 /info/registry/venues/Vidarbha Cricket Association Stadium, Jamtha, Nagpur
+8 /info/registry/venues/Wanderers Stadium, Johannesburg
+132 /info/registry/venues/Wankhede Stadium, Mumbai
+1243 /info/season
+1243 /info/team_type
+1243 /info/teams
+1243 /info/toss
+1243 /info/toss/decision
+1243 /info/toss/winner
+1243 /info/venue
+1243 /innings
+6 /innings[]/absent_hurt
+8 /innings[]/miscounted_overs
+2 /innings[]/miscounted_overs/10
+2 /innings[]/miscounted_overs/10/balls
+1 /innings[]/miscounted_overs/10/umpire
+1 /innings[]/miscounted_overs/11
+1 /innings[]/miscounted_overs/11/balls
+1 /innings[]/miscounted_overs/11/umpire
+1 /innings[]/miscounted_overs/14
+1 /innings[]/miscounted_overs/14/balls
+1 /innings[]/miscounted_overs/14/umpire
+1 /innings[]/miscounted_overs/18
+1 /innings[]/miscounted_overs/18/balls
+1 /innings[]/miscounted_overs/18/umpire
+1 /innings[]/miscounted_overs/5
+1 /innings[]/miscounted_overs/5/balls
+1 /innings[]/miscounted_overs/5/umpire
+1 /innings[]/miscounted_overs/7
+1 /innings[]/miscounted_overs/7/balls
+1 /innings[]/miscounted_overs/7/umpire
+1 /innings[]/miscounted_overs/9
+1 /innings[]/miscounted_overs/9/balls
+1 /innings[]/miscounted_overs/9/umpire
+2514 /innings[]/overs
+47790 /innings[]/overs[]/deliveries
+295732 /innings[]/overs[]/deliveries[]/actual_delivery
+295732 /innings[]/overs[]/deliveries[]/batter
+295732 /innings[]/overs[]/deliveries[]/bowler
+16227 /innings[]/overs[]/deliveries[]/extras
+745 /innings[]/overs[]/deliveries[]/extras/byes
+4406 /innings[]/overs[]/deliveries[]/extras/legbyes
+1226 /innings[]/overs[]/deliveries[]/extras/noballs
+2 /innings[]/overs[]/deliveries[]/extras/penalty
+9876 /innings[]/overs[]/deliveries[]/extras/wides
+295732 /innings[]/overs[]/deliveries[]/non_striker
+585 /innings[]/overs[]/deliveries[]/replacements
+524 /innings[]/overs[]/deliveries[]/replacements/match
+563 /innings[]/overs[]/deliveries[]/replacements/match[]/in
+563 /innings[]/overs[]/deliveries[]/replacements/match[]/out
+563 /innings[]/overs[]/deliveries[]/replacements/match[]/reason
+563 /innings[]/overs[]/deliveries[]/replacements/match[]/team
+61 /innings[]/overs[]/deliveries[]/replacements/role
+61 /innings[]/overs[]/deliveries[]/replacements/role[]/in
+47 /innings[]/overs[]/deliveries[]/replacements/role[]/out
+61 /innings[]/overs[]/deliveries[]/replacements/role[]/reason
+61 /innings[]/overs[]/deliveries[]/replacements/role[]/role
+990 /innings[]/overs[]/deliveries[]/review
+990 /innings[]/overs[]/deliveries[]/review/batter
+990 /innings[]/overs[]/deliveries[]/review/by
+990 /innings[]/overs[]/deliveries[]/review/decision
+540 /innings[]/overs[]/deliveries[]/review/type
+990 /innings[]/overs[]/deliveries[]/review/umpire
+140 /innings[]/overs[]/deliveries[]/review/umpires_call
+295732 /innings[]/overs[]/deliveries[]/runs
+295732 /innings[]/overs[]/deliveries[]/runs/batter
+295732 /innings[]/overs[]/deliveries[]/runs/extras
+29 /innings[]/overs[]/deliveries[]/runs/non_boundary
+295732 /innings[]/overs[]/deliveries[]/runs/total
+14705 /innings[]/overs[]/deliveries[]/wickets
+10721 /innings[]/overs[]/deliveries[]/wickets[]/fielders
+11266 /innings[]/overs[]/deliveries[]/wickets[]/fielders[]/name
+227 /innings[]/overs[]/deliveries[]/wickets[]/fielders[]/substitute
+14705 /innings[]/overs[]/deliveries[]/wickets[]/kind
+14705 /innings[]/overs[]/deliveries[]/wickets[]/player_out
+47790 /innings[]/overs[]/over
+2480 /innings[]/powerplays
+2480 /innings[]/powerplays[]/from
+2480 /innings[]/powerplays[]/to
+2480 /innings[]/powerplays[]/type
+34 /innings[]/super_over
+1237 /innings[]/target
+1237 /innings[]/target/overs
+1237 /innings[]/target/runs
+2514 /innings[]/team
+1243 /meta
+1243 /meta/created
+1243 /meta/data_version
+1243 /meta/revision

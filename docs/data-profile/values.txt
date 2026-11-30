@@ -1,0 +1,75 @@
+/info/balls_per_over
+   1243  6
+/info/event/stage
+   19  Final
+   16  Qualifier 1
+   16  Qualifier 2
+   13  Eliminator
+   6  Semi Final
+   3  Elimination Final
+   1  3rd Place Play-Off
+/info/gender
+   1243  male
+/info/match_type
+   1243  T20
+/info/outcome/method
+   23  D/L
+/info/outcome/result
+   16  tie
+   9  no result
+/info/overs
+   1243  20
+/info/season
+   76  2013
+   74  2022
+   74  2023
+   74  2025
+   74  2026
+   74  2012
+   73  2011
+   71  2024
+   60  2018
+   60  2019
+   60  2020/21
+   60  2021
+   60  2009/10
+   60  2014
+   60  2016
+   59  2017
+   59  2015
+   58  2007/08
+   57  2009
+/info/team_type
+   1243  club
+/info/toss/decision
+   825  field
+   418  bat
+/innings[]/overs[]/deliveries[]/replacements/match[]/reason
+   557  impact_player
+   6  concussion_substitute
+/innings[]/overs[]/deliveries[]/replacements/role[]/reason
+   51  injury
+   10  excluded - high full pitched balls
+/innings[]/overs[]/deliveries[]/replacements/role[]/role
+   50  bowler
+   11  batter
+/innings[]/overs[]/deliveries[]/review/decision
+   697  struck down
+   293  upheld
+/innings[]/overs[]/deliveries[]/review/type
+   540  wicket
+/innings[]/overs[]/deliveries[]/wickets[]/kind
+   9321  caught
+   2460  bowled
+   1194  run out
+   883  lbw
+   410  caught and bowled
+   388  stumped
+   20  hit wicket
+   19  retired hurt
+   6  retired out
+   4  obstructing the field
+/innings[]/powerplays[]/type
+   2480  mandatory
+/innings[]/super_over
+   34  True
