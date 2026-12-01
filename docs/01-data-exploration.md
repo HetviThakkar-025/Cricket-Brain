@@ -224,7 +224,7 @@ Status: **Decided** (in this chat), **Proposed** (my suggestion, you confirm in 
 
 ---
 
-## 6. What the data cannot ansir (abstain cases)
+## 6. What the data cannot answer (abstain cases)
 
 - Shot direction or type, ball speed, line and length, pitch or iather conditions
 - Commentary or narrative text (Cricsheet has none)
