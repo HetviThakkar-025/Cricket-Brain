@@ -52,3 +52,25 @@ This is slower than delegating whole features, but every component is understood
 ### Alternatives considered
 
 Delegating the whole build to the assistant was rejected because I would not be able to debug or defend the system. Writing everything by hand was rejected because it is slow, and that time is better spent on design and evaluation.
+
+---
+
+## D-003: Compute row-level cricket definitions at load time and keep aggregate formulas in views
+
+**Date:** 2026-12-02
+
+### Context
+
+The raw data does not contain definitions such as legal ball, six, runs charged to the bowler or death over. They have to be derived, and the rules are easy to get wrong: wides are not legal balls, byes are not charged to the bowler, and a six marked `non_boundary` is not a six. The questions will be answered by SQL that a language model writes, so a rule applied inconsistently produces a wrong number without any error.
+
+### Decision
+
+Ingestion computes the row-level definitions once and stores them on each delivery: legal ball, six, four, runs charged to the bowler, phase, super-over flag, free hit, and whether a wicket is credited to the bowler. Aggregate formulas such as strike rate, economy and overs bowled are defined as SQL views. Generated queries use these derived columns and views instead of the raw fields. The definitions in section 5 of the data exploration document are the specification.
+
+### Consequences
+
+Each rule is a small function that can be unit tested, and the stored flags can be inspected directly when an answer looks wrong. Changing a definition means re-running ingestion, so ingestion must be idempotent. Stored flags can drift from the raw columns, so ingestion checks verify them. The raw columns are kept next to the derived ones. Restricting generated queries to derived columns and views also supports the safe SQL design later.
+
+### Alternatives considered
+
+Applying the rules inside every generated query was rejected because the model would eventually omit one and return a wrong number silently. Computing everything in views over raw data was rejected because rules that depend on neighbouring rows, such as free hits, need window functions and are harder to test.
