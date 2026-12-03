@@ -2,3 +2,6 @@ data/
 .env
 __pycache__/
 .venv/
+CLAUDE.md
+.claude/
+docs/internal/
