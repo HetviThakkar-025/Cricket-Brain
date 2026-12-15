@@ -11,6 +11,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-003](#d-003-compute-row-level-cricket-definitions-at-load-time-and-keep-aggregate-formulas-in-views) | Compute row-level cricket definitions at load time and keep aggregate formulas in views | 2026-12-02 |
 | [D-004](#d-004-identify-each-delivery-by-match-innings-and-row-position) | Identify each delivery by match, innings and row position | 2026-12-02 |
 | [D-005](#d-005-use-cricsheet-ids-for-players-and-venues-generated-ids-for-franchises-and-one-alias-table) | Use Cricsheet ids for players and venues, generated ids for franchises, and one alias table | 2026-12-03 |
+| [D-006](#d-006-compute-row-only-rules-as-generated-columns-and-context-rules-in-python) | Compute row-only rules as generated columns and context rules in Python | 2026-12-15 |
 
 ---
 
@@ -121,3 +122,23 @@ Ingestion needs no id translation for players and venues, and the stored keys ca
 ### Alternatives considered
 
 Using natural keys everywhere was rejected because team names are not stable keys. Using generated ids everywhere was rejected because it adds a lookup to every ingestion run and an extra rule to keep the ids stable between runs, which protects against a problem the data does not show. Merging Deccan Chargers with Sunrisers Hyderabad, and Gujarat Lions with Gujarat Titans, was rejected because they are different teams. Showing the venue name used at the time of the match was rejected because it would show two names for one ground.
+
+## D-006: Compute row-only rules as generated columns and context rules in Python
+
+**Date:** 2026-12-15
+
+### Context
+
+D-003 decided that row-level cricket rules are computed at load time and stored on each delivery, but it did not fix the exact columns, where each one is computed, or two definitions that were still open. The rules fall into two groups. Some need only the delivery row itself, such as whether a ball is legal or a six. Others need context from outside the row: a free hit depends on the previous delivery, a super over on the innings flag, a bowler's wicket on the wicket table, and a phase on the over number and a boundary setting. Phases have a further problem. I checked all 2,480 regular innings and every one records its powerplay range, but 43 innings in 28 matches have a powerplay shorter than six overs, most likely because of rain, and 8 powerplays end part-way through an over. A fixed "overs 1 to 6" rule would therefore mislabel balls in those innings. The dot ball definition was also open: 5,114 legal balls have no batter runs but do have byes or leg byes, and these are dots under one reading and not under the other.
+
+### Decision
+
+The six rules that need only the row become Postgres generated columns on the deliveries table: `is_legal_ball`, `is_six`, `is_four`, `runs_charged_to_bowler`, `counts_as_ball_faced` and `is_dot_ball`. The rules that need context are computed in Python during ingestion: `is_super_over`, `is_free_hit`, `is_bowler_wicket` and `phase`. A ball is in the powerplay when it falls inside the powerplay range recorded for its innings in the file. The remaining balls are middle overs before over index 15 and death overs from index 15, and that boundary is one value in a Python config file next to the code that computes phases. A dot ball is a legal ball on which the batter scores no runs, so byes and leg byes count as dots, a wicket off a scoreless legal ball is a dot, and wides and no-balls never are. Super-over deliveries are excluded from default statistics and included only when a question asks for them, and that filter belongs in the query views.
+
+### Consequences
+
+The database enforces the row-only rules on every row, however the row is inserted, and changing one of them means altering a column rather than reloading the data. The rules now live in two places, SQL and Python, so tests must cover both, and the generated columns can only be tested against a real database. Powerplay labels are correct for shortened matches. The matching code must handle mid-over powerplay ends carefully, because ball labels repeat after wides and no-balls. In a heavily shortened match no ball may reach over index 15, so that match has no death overs, which I accept because middle and death are conventions and not rules of the game. The dot ball count agrees with batting and bowling figures, because on a legal ball the runs charged to the bowler always equal the batter's runs. Default player totals leave out the 175 super-over deliveries, which I expect to match official records.
+
+### Alternatives considered
+
+Computing every rule in Python was rejected because the row-only rules would then depend on every insert passing through the ingestion code, although it would have kept all the logic in one language. A fixed powerplay of overs 1 to 6 was rejected because it is wrong for 43 innings. Storing both a file-based powerplay flag and a fixed-over phase column was rejected because the model would have to choose between two columns that mean almost the same thing. A Postgres table for the phase settings was rejected because it would be a second copy of a setting that only the Python code uses. Treating a dot ball as a legal ball with no runs of any kind was rejected because it does not match how batting and bowling figures are counted. Including super overs in default statistics was rejected because totals would differ from official records.

@@ -149,7 +149,7 @@ Start with three tables (the data model is decided in the design step, which may
 | 16  | **Wicket kinds and fielders**                                                          | See below                                                                                                                                                           | Different counting per question                                        | See section 5                                                                                                           |
 | 17  | **Replacements**                                                                       | 557 `impact_player`, 6 `concussion_substitute`; 61 role changes: 51 `injury`, 10 `excluded - high full pitched balls`                                               | A team can use more than 11 players                                    | Check whether `info.players` lists the substitutes                                                                      |
 | 18  | **DRS reviews**                                                                        | 990 deliveries: 293 upheld, 697 struck down                                                                                                                         | Not needed for v1                                                      | Out of scope for v1                                                                                                     |
-| 19  | **Phases are not in the data**                                                         | Poirplay entry is always `mandatory` (2,480 times)                                                                                                                 | "Death overs" must be defined by us                                    | Config (section 5)                                                                                                      |
+| 19  | **Phases are not in the data**                                                         | Powerplay entry is always `mandatory` (2,480 times)                                                                                                                 | "Death overs" must be defined by us                                    | Config (section 5)                                                                                                      |
 
 **Wicket kinds [V]:** caught 9,321; bowled 2,460; run out 1,194; lbw 883; caught and bowled 410; stumped 388; hit wicket 20; retired hurt 19; retired out 6; obstructing the field 4; total 14,705. Fielders are present on 10,721 wicket events; 227 fielder entries are marked `substitute`. "Caught" and "caught and bowled" are separate kinds. `player_out` is stored separately from `batter`, so a non-striker can be run out [I].
 
@@ -214,13 +214,13 @@ Status: **Decided** (in this chat), **Proposed** (my suggestion, you confirm in 
 | Strike rate / economy   | Batter runs / balls faced x 100; runs conceded / overs bowled.                                                    | Proposed |
 | Bowler's wicket         | Kinds: caught, bowled, lbw, caught and bowled, stumped, hit wicket (13,482 of 14,705).                            | Proposed |
 | Team wicket fallen      | All kinds except retired hurt.                                                                                    | Proposed |
-| Dot ball                | How byes and leg byes count.                                                                                      | Open     |
-| Phases                  | Poirplay overs 1 to 6 (index 0 to 5), middle 7 to 15 (6 to 14), death 16 to 20 (15 to 19). Stored in one config. | Proposed |
+| Dot ball                | Legal ball with `runs.batter == 0`. Byes and leg byes count as dots; wides and no-balls never do.                 | Decided  |
+| Phases                  | Powerplay from the innings' `powerplays` range in the file; after it, middle before over index 15, death from 15 (one value in a Python config). | Decided  |
 | Over number             | Display over = index + 1.                                                                                         | Proposed |
 | `ipl_year`              | Year of the first date in `info.dates`.                                                                           | Proposed |
 | Match winner            | `outcome.winner`, else `outcome.eliminator`, else none; separate result type (normal, tie, no result, D/L).       | Proposed |
-| Free hit                | Derived: the first legal ball after a no-ball.                                                                    | Proposed |
-| Default scope           | Super overs excluded unless asked.                                                                                | Proposed |
+| Free hit                | Derived: the first legal ball after a no-ball.                                                                    | Decided  |
+| Default scope           | Super overs excluded unless asked.                                                                                | Decided  |
 
 ---
 
