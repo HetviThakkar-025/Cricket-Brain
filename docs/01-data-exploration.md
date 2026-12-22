@@ -5,7 +5,7 @@ Explored on 2026-11-30 with `scripts/discover_keys.py` and `scripts/discover_val
 **Status tags used below**
 
 - **[V]** verified directly in the data (`keys.txt`, `values.txt`, or a sample file)
-- **[I]** inferred or from outside knowledge; must be confirmed by an ingestion test or a manual check before i rely on it
+- **[I]** inferred or from outside knowledge; must be confirmed by an ingestion test or a manual check before I rely on it
 
 ---
 
@@ -26,9 +26,9 @@ Explored on 2026-11-30 with `scripts/discover_keys.py` and `scripts/discover_val
 | Venue names       | 41 names in the venue registry (some are the same ground) [V]                     |
 | Scope             | All men's, T20, club, 20 overs, 6 balls per over [V]                              |
 
-Because every file is men's T20 club cricket, the columns `gender`, `match_type`, `team_type`, `overs` and `balls_per_over` carry no information today. i keep them in the schema so other formats can be added later without a redesign.
+Because every file is men's T20 club cricket, the columns `gender`, `match_type`, `team_type`, `overs` and `balls_per_over` carry no information today. I keep them in the schema so other formats can be added later without a redesign.
 
-Each file has a `meta` block with `data_version`, `created` and `revision`. The sample file 335982 is data_version 1.3.0, revision 3, created 2011, so older files may have feir fields than neir ones.
+Each file has a `meta` block with `data_version`, `created` and `revision`. The sample file 335982 is data_version 1.3.0, revision 3, created 2011, so older files may have fewer fields than newer ones.
 
 ### License and attribution
 
@@ -194,7 +194,7 @@ The counts add up to 2,486 = 2 teams x 1,243 matches. Decision needed in the des
 - Every file has a person id: `V Kohli` is `ba607b88`, and the registry maps names to ids per match. Key on the id, not the name.
 - Names collide: `RA Jadeja` (268 files) vs `RR Jadeja` (17); `V Kohli` (282) vs `T Kohli` (8). Cricsheet adds a suffix when two people share a name, for example `Arshad Khan (2)`.
 - The registry also contains umpires and referees, so it is not a player list. Use `info.players` for squads.
-- Cricsheet's Register is a CSV with an id, a `name` (can be shared by several people) and a `unique_name` (guaranteed unique), plus ids for other sites. It stores the names used in the match data, not necessarily full names, so "Virat Kohli" to `V Kohli` needs an alias table i build. Open question.
+- Cricsheet's Register is a CSV with an id, a `name` (can be shared by several people) and a `unique_name` (guaranteed unique), plus ids for other sites. It stores the names used in the match data, not necessarily full names, so "Virat Kohli" to `V Kohli` needs an alias table I build. Open question.
 
 ---
 

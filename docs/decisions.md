@@ -12,6 +12,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-004](#d-004-identify-each-delivery-by-match-innings-and-row-position) | Identify each delivery by match, innings and row position | 2026-12-02 |
 | [D-005](#d-005-use-cricsheet-ids-for-players-and-venues-generated-ids-for-franchises-and-one-alias-table) | Use Cricsheet ids for players and venues, generated ids for franchises, and one alias table | 2026-12-03 |
 | [D-006](#d-006-compute-row-only-rules-as-generated-columns-and-context-rules-in-python) | Compute row-only rules as generated columns and context rules in Python | 2026-12-15 |
+| [D-007](#d-007-load-each-match-file-as-one-replaceable-unit-with-blocking-checks-and-seeded-reference-data) | Load each match file as one replaceable unit, with blocking checks and seeded reference data | 2026-12-22 |
 
 ---
 
@@ -142,3 +143,25 @@ The database enforces the row-only rules on every row, however the row is insert
 ### Alternatives considered
 
 Computing every rule in Python was rejected because the row-only rules would then depend on every insert passing through the ingestion code, although it would have kept all the logic in one language. A fixed powerplay of overs 1 to 6 was rejected because it is wrong for 43 innings. Storing both a file-based powerplay flag and a fixed-over phase column was rejected because the model would have to choose between two columns that mean almost the same thing. A Postgres table for the phase settings was rejected because it would be a second copy of a setting that only the Python code uses. Treating a dot ball as a legal ball with no runs of any kind was rejected because it does not match how batting and bowling figures are counted. Including super overs in default statistics was rejected because totals would differ from official records.
+
+---
+
+## D-007: Load each match file as one replaceable unit, with blocking checks and seeded reference data
+
+**Date:** 2026-12-22
+
+### Context
+
+The ingestion code must turn 1,243 Cricsheet files into the tables decided in D-004 and D-005, and it must keep doing so as new matches arrive and old files change. Old files do change: I checked the `meta` block of every file and none is at revision 1. 784 files are at revision 2, 357 at 3, 97 at 4 and 5 at 5, including a 2008 match revised as late as revision 5. A correction can add or remove a delivery, and because D-004 identifies a delivery by its row position in the innings, one inserted ball shifts the key of every later row. The loader also needs rules for bad data, for optional keys such as `review` (990 deliveries) and `replacements` (585) that no question uses yet, for shared reference rows that many matches point to, and for full player names, which Cricsheet does not provide. I also checked the planned validation rules against today's data: run totals and extras add up on all 295,732 rows, no innings has more than ten wicket events, and every over with more or fewer than six legal balls is either the last over of an innings or inside one of the 8 innings flagged `miscounted_overs`.
+
+### Decision
+
+Each match file is loaded as one unit inside a single transaction. A `source_files` table records each match's file hash, revision, data version, load time and the raw file as JSONB. A file whose hash is unchanged is skipped, and a new or changed file has all of its match rows deleted and inserted again, so running the loader twice gives the same database as running it once. Structural and arithmetic checks block the load of that match: a missing required key, run totals that do not add up, or a team or player that cannot be resolved. Cricket plausibility checks, such as the number of legal balls in an over or more than ten wickets in an innings, only log a warning. Whole-database counts and golden facts, such as the result of match 335982, run as tests after the load. Optional keys become nullable columns, and `review` and `replacements` are not modelled until a question needs them, because the raw JSONB keeps them available. Franchises and teams come from a hand-written seed file in the repository. Players and venues are added as each match names them, keyed by Cricsheet id, and are never deleted when a match is replaced. Full player names for the alias table come from a one-time Wikidata lookup by Cricinfo id, saved as a seed file, with surname and initial matching as a fallback at query time. During development the database runs on a native PostgreSQL 16 install, and the choice is revisited when vector search is needed.
+
+### Consequences
+
+Corrections are picked up by rerunning the loader, and a crash leaves no half-loaded match. The source file table doubles as a record of what was loaded and when, which later cache versioning can use. Keeping raw JSON costs some disk space, roughly the 104MB of the source files or less after compression, but it lets me add reviews or substitutions later without reading the files again. A new franchise or renamed team stops its matches from loading until the seed file is updated, which I prefer to an unmapped team appearing in results. Wikidata coverage of minor IPL players is not yet tested, so some players may only be found by their Cricsheet name. The native database has no pgvector, so the retrieval work will need Docker or a hosted database.
+
+### Alternatives considered
+
+Rebuilding the whole database on every run was rejected because one new match would reload about 296,000 rows and leave the data unavailable during the load. Upserting individual rows was rejected because a correction that shifts row positions would leave stale rows behind. Making every check block was rejected because real but unusual matches, such as rain-shortened overs, would fail to load, and making every check a warning was rejected because broken data would enter silently. Dropping `review` and `replacements` was rejected because adding them later would mean reading every file again, and modelling them now was rejected as work no question needs yet. Loading all 18,997 people from the Cricsheet register was rejected because most never played in the IPL. Scraping Cricinfo for full names was rejected on terms-of-use grounds, and a hand-written name list was rejected as manual work that misses most players. Running the database in Docker from the start was rejected because of the memory cost on my laptop.
