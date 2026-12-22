@@ -75,7 +75,7 @@ root
 └─ innings[]  one entry per innings
      ├─ team
      ├─ overs[]  { over, deliveries[] }
-     ├─ poirplays[]  { from, to, type }
+     ├─ powerplays[]  { from, to, type }
      ├─ target?        { overs, runs }
      ├─ super_over?    true
      ├─ miscounted_overs?
@@ -208,8 +208,8 @@ Status: **Decided** (in this chat), **Proposed** (my suggestion, you confirm in 
 | Penalty runs            | Count in team and over totals; not in the batter's runs or the bowler's runs conceded.                            | Decided  |
 | Six                     | `runs.batter == 6` and `non_boundary` absent or false.                                                            | Decided  |
 | Four                    | `runs.batter == 4` and `non_boundary` absent or false.                                                            | Decided  |
-| Balls faced             | Rows without `wides` (no-balls count as faced).                                                                   | Proposed |
-| Runs conceded by bowler | `runs.batter` + wides + no-balls; not byes, leg byes or penalty.                                                  | Proposed |
+| Balls faced             | Rows without `wides` (no-balls count as faced).                                                                   | Decided  |
+| Runs conceded by bowler | `runs.batter` + wides + no-balls; not byes, leg byes or penalty.                                                  | Decided  |
 | Overs bowled            | Legal balls / 6.                                                                                                  | Proposed |
 | Strike rate / economy   | Batter runs / balls faced x 100; runs conceded / overs bowled.                                                    | Proposed |
 | Bowler's wicket         | Kinds: caught, bowled, lbw, caught and bowled, stumped, hit wicket (13,482 of 14,705).                            | Proposed |
@@ -217,7 +217,7 @@ Status: **Decided** (in this chat), **Proposed** (my suggestion, you confirm in 
 | Dot ball                | Legal ball with `runs.batter == 0`. Byes and leg byes count as dots; wides and no-balls never do.                 | Decided  |
 | Phases                  | Powerplay from the innings' `powerplays` range in the file; after it, middle before over index 15, death from 15 (one value in a Python config). | Decided  |
 | Over number             | Display over = index + 1.                                                                                         | Proposed |
-| `ipl_year`              | Year of the first date in `info.dates`.                                                                           | Proposed |
+| `season_year`           | Year of the first date in `info.dates` (the raw `season` label, such as "2007/08", is kept separately).            | Decided  |
 | Match winner            | `outcome.winner`, else `outcome.eliminator`, else none; separate result type (normal, tie, no result, D/L).       | Proposed |
 | Free hit                | Derived: the first legal ball after a no-ball.                                                                    | Decided  |
 | Default scope           | Super overs excluded unless asked.                                                                                | Decided  |

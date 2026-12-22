@@ -1,0 +1,61 @@
+"""Read database settings from the .env file.
+
+The .env file is git-ignored so the password never reaches GitHub.
+We read it with a few lines of plain Python instead of adding a library.
+"""
+
+import os
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+ENV_FILE = PROJECT_ROOT / ".env"
+
+REQUIRED_KEYS = ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD"]
+
+
+def parse_env_text(text):
+    """Turn the lines of a .env file into a dict.
+
+    Blank lines and lines starting with # are skipped. Quotes around a value
+    are removed, because people often write PGPASSWORD="secret".
+    """
+    values = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if line == "" or line.startswith("#"):
+            continue
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        values[key] = value
+    return values
+
+
+def load_db_settings():
+    """Return the five connection settings, or stop with a clear message.
+
+    A real environment variable wins over the .env file, so a server can set
+    its own values without a file.
+    """
+    file_values = {}
+    if ENV_FILE.exists():
+        file_values = parse_env_text(ENV_FILE.read_text(encoding="utf-8"))
+
+    settings = {}
+    missing = []
+    for key in REQUIRED_KEYS:
+        value = os.environ.get(key) or file_values.get(key)
+        if not value:
+            missing.append(key)
+        settings[key] = value
+
+    if missing:
+        raise SystemExit(
+            "Missing database settings: " + ", ".join(missing)
+            + ". Copy .env.example to .env and fill them in."
+        )
+    return settings

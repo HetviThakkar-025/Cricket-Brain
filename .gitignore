@@ -5,3 +5,4 @@ __pycache__/
 CLAUDE.md
 .claude/
 docs/internal/
+.pytest_cache/
