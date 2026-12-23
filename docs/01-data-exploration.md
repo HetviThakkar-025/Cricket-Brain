@@ -213,15 +213,17 @@ Status: **Decided** (in this chat), **Proposed** (my suggestion, you confirm in 
 | Four                    | `runs.batter == 4` and `non_boundary` absent or false.                                                            | Decided  |
 | Balls faced             | Rows without `wides` (no-balls count as faced).                                                                   | Decided  |
 | Runs conceded by bowler | `runs.batter` + wides + no-balls; not byes, leg byes or penalty.                                                  | Decided  |
-| Overs bowled            | Legal balls / 6.                                                                                                  | Proposed |
-| Strike rate / economy   | Batter runs / balls faced x 100; runs conceded / overs bowled.                                                    | Proposed |
+| Overs bowled            | Legal balls / 6 in calculations; displayed in cricket notation, so 22 balls is 3.4.                               | Decided  |
+| Strike rate / economy   | Batter runs / balls faced x 100; runs conceded / overs bowled.                                                    | Decided  |
+| Batting average         | Batter runs / dismissals. Retired out counts as a dismissal; retired hurt does not. | Decided  |
+| Bowling average         | Runs conceded / bowler's wickets. | Decided  |
 | Bowler's wicket         | Kinds: caught, bowled, lbw, caught and bowled, stumped, hit wicket (13,482 of 14,705).                            | Decided  |
-| Team wicket fallen      | All kinds except retired hurt.                                                                                    | Proposed |
+| Team wicket fallen      | All kinds except retired hurt.                                                                                    | Decided  |
 | Dot ball                | Legal ball with `runs.batter == 0`. Byes and leg byes count as dots; wides and no-balls never do.                 | Decided  |
 | Phases                  | Powerplay from the innings' `powerplays` range in the file, read as over index and row number (section 3, case 20); after it, middle before over index 15, death from 15 (one value in a Python config); super-over balls have no phase. | Decided  |
-| Over number             | Display over = index + 1.                                                                                         | Proposed |
+| Over number             | Display over = index + 1.                                                                                         | Decided  |
 | `season_year`           | Year of the first date in `info.dates` (the raw `season` label, such as "2007/08", is kept separately).            | Decided  |
-| Match winner            | `outcome.winner`, else `outcome.eliminator`, else none; separate result type (normal, tie, no result, D/L).       | Proposed |
+| Match winner            | `outcome.winner`, else `outcome.eliminator`, else none; separate result type (normal, tie, no result, D/L).       | Decided  |
 | Free hit                | Derived: the first legal ball after a no-ball.                                                                    | Decided  |
 | Default scope           | Super overs excluded unless asked.                                                                                | Decided  |
 

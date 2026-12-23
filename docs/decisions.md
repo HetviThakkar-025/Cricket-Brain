@@ -13,6 +13,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-005](#d-005-use-cricsheet-ids-for-players-and-venues-generated-ids-for-franchises-and-one-alias-table) | Use Cricsheet ids for players and venues, generated ids for franchises, and one alias table | 2026-12-03 |
 | [D-006](#d-006-compute-row-only-rules-as-generated-columns-and-context-rules-in-python) | Compute row-only rules as generated columns and context rules in Python | 2026-12-15 |
 | [D-007](#d-007-load-each-match-file-as-one-replaceable-unit-with-blocking-checks-and-seeded-reference-data) | Load each match file as one replaceable unit, with blocking checks and seeded reference data | 2026-12-22 |
+| [D-010](#d-010-answer-stat-questions-with-checked-sql-over-a-small-set-of-views) | Answer stat questions with checked SQL over a small set of views | 2026-12-23 |
 
 ---
 
@@ -165,3 +166,25 @@ Corrections are picked up by rerunning the loader, and a crash leaves no half-lo
 ### Alternatives considered
 
 Rebuilding the whole database on every run was rejected because one new match would reload about 296,000 rows and leave the data unavailable during the load. Upserting individual rows was rejected because a correction that shifts row positions would leave stale rows behind. Making every check block was rejected because real but unusual matches, such as rain-shortened overs, would fail to load, and making every check a warning was rejected because broken data would enter silently. Dropping `review` and `replacements` was rejected because adding them later would mean reading every file again, and modelling them now was rejected as work no question needs yet. Loading all 18,997 people from the Cricsheet register was rejected because most never played in the IPL. Scraping Cricinfo for full names was rejected on terms-of-use grounds, and a hand-written name list was rejected as manual work that misses most players. Running the database in Docker from the start was rejected because of the memory cost on my laptop.
+
+---
+
+## D-010: Answer stat questions with checked SQL over a small set of views
+
+**Date:** 2026-12-23
+
+### Context
+
+Stat questions are answered by SQL that a language model writes, and that SQL can fail in two ways. It can be harmful, because the user's question influences it. It can also be valid and wrong, returning a believable number without any error. The raw tables make the second failure likely: a count of sixes in the death overs of one season needs three tables joined correctly and super overs left out, and Royal Challengers appear under one name in 240 matches and another in 46. D-003 placed aggregate formulas in views, but a view cannot hold a strike rate for every possible filter. I also tested the current database user, which is a superuser. A read-only transaction blocked a delete, but it still allowed reading a server configuration file and the table that holds password hashes.
+
+### Decision
+
+The model sees seven views in their own Postgres schema and none of the raw tables: `balls`, `super_over_balls`, `wickets`, `fielding`, `matches`, `batting_innings` and `bowling_innings`. Player, team, franchise, venue and season are already joined in, and `balls` leaves out super overs. Ratios are computed by four small SQL functions, `strike_rate`, `economy`, `average` and `overs_text`, which refines D-003. Generated SQL runs as a separate database user that can only read these views and call these functions, inside a read-only transaction. Before it runs, the `sqlglot` parser checks that it is a single SELECT that uses only the seven views and an approved list of functions. A query may run for 5 seconds and return 100 rows, and the user is told when the list is cut. A rejected, failed or timed-out query goes back to the model with the error for one corrected attempt, after which the system says it could not answer. An empty result is not retried and is reported as no matching data. When a name matches more than one player, the user is asked which one. The SQL is always shown.
+
+### Consequences
+
+The database blocks harmful queries even if the checking code has a bug, and most questions need few or no joins. Each formula is written and tested once. The cost is seven views to maintain, a second database password and one new library. Questions that need data outside the views cannot be answered until a view is extended. These measures do not catch safe SQL that answers the wrong question, so accuracy has to be measured with the golden questions in the evaluation slice.
+
+### Alternatives considered
+
+Showing the model the raw tables was rejected because of the joins and filters it would have to remember every time. Offering only finished statistics was rejected because they cannot answer questions with filters such as phase or venue. Describing the formulas in the prompt was rejected because the model could apply them wrongly. Relying on a read-only transaction as the existing user was rejected because of the access I found in testing. Searching the SQL text for forbidden words was rejected because it is easy to evade and can block harmless queries. Relying only on the restricted database user was rejected because Postgres system tables would stay readable. Unlimited retries were rejected because of the language model's free-tier limits, and retrying empty results was rejected because no matches can be the correct answer.
