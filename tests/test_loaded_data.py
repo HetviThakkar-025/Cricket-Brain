@@ -1,6 +1,7 @@
 """Checks on the whole database after a full load (D-007). Read-only.
 
-Run these after `python -m ingest.load`. They fail if the load is incomplete.
+Run these after `python -m ingest.load` and `python -m ingest.load_full_names`.
+They fail if the load is incomplete.
 """
 
 import pytest
@@ -84,6 +85,20 @@ def test_golden_match_run_out_is_not_credited_to_the_bowler(connection):
         (GOLDEN_MATCH,),
     ).fetchone()
     assert row == (3, 2)
+
+
+@pytest.mark.parametrize("typed_name, cricsheet_name", [
+    ("Virat Kohli", "V Kohli"),
+    ("Lasith Malinga", "SL Malinga"),
+    ("Dinesh Karthik", "KD Karthik"),
+])
+def test_full_name_finds_exactly_one_player(connection, typed_name, cricsheet_name):
+    rows = connection.execute(
+        "SELECT p.name FROM aliases a JOIN players p ON p.player_id = a.entity_id"
+        " WHERE a.entity_type = 'player' AND a.alias = %s",
+        (typed_name,),
+    ).fetchall()
+    assert rows == [(cricsheet_name,)]
 
 
 # --- Consistency ------------------------------------------------------------------
