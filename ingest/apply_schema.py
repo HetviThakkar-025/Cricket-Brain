@@ -33,6 +33,8 @@ OUR_TABLES = [
 
 
 def drop_our_tables(cursor):
+    # The views read these tables, so they have to go first.
+    cursor.execute("DROP SCHEMA IF EXISTS stats CASCADE")
     for table in OUR_TABLES:
         cursor.execute(f"DROP TABLE IF EXISTS {table}")
 
@@ -46,7 +48,7 @@ def main():
         with connection.cursor() as cursor:
             if reset:
                 drop_our_tables(cursor)
-                print("Dropped existing tables.")
+                print("Dropped existing tables and views. After loading, run ingest.apply_views again.")
             cursor.execute(schema_sql)
     print(f"Created {len(OUR_TABLES)} tables from {SCHEMA_FILE.name}.")
 

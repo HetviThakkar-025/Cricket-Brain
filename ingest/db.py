@@ -1,8 +1,10 @@
-"""Open a connection to the Cricket Brain database."""
+"""Open connections to the Cricket Brain database."""
 
 import psycopg
 
-from ingest.settings import load_db_settings
+from ingest.settings import READER_KEYS, load_db_settings
+
+READER = "cricket_reader"
 
 
 def connect():
@@ -14,4 +16,19 @@ def connect():
         dbname=settings["PGDATABASE"],
         user=settings["PGUSER"],
         password=settings["PGPASSWORD"],
+    )
+
+
+def connect_as_reader():
+    """Return a connection for SQL written by the language model (D-010).
+
+    It logs in as the user that can only read the stats views.
+    """
+    settings = load_db_settings(READER_KEYS)
+    return psycopg.connect(
+        host=settings["PGHOST"],
+        port=settings["PGPORT"],
+        dbname=settings["PGDATABASE"],
+        user=READER,
+        password=settings["READER_PASSWORD"],
     )

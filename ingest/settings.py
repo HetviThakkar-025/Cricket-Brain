@@ -11,6 +11,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ENV_FILE = PROJECT_ROOT / ".env"
 
 REQUIRED_KEYS = ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD"]
+READER_KEYS = ["PGHOST", "PGPORT", "PGDATABASE", "READER_PASSWORD"]
 
 
 def parse_env_text(text):
@@ -35,8 +36,8 @@ def parse_env_text(text):
     return values
 
 
-def load_db_settings():
-    """Return the five connection settings, or stop with a clear message.
+def load_db_settings(required_keys=REQUIRED_KEYS):
+    """Return the connection settings, or stop with a clear message.
 
     A real environment variable wins over the .env file, so a server can set
     its own values without a file.
@@ -47,7 +48,7 @@ def load_db_settings():
 
     settings = {}
     missing = []
-    for key in REQUIRED_KEYS:
+    for key in required_keys:
         value = os.environ.get(key) or file_values.get(key)
         if not value:
             missing.append(key)
