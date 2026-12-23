@@ -1,6 +1,10 @@
 """Add full player names to the alias table (D-007 part 4).
 
-Reads db/seed/player_full_names.csv, so 'Virat Kohli' leads to V Kohli.
+Reads two seed files, so 'Virat Kohli' leads to V Kohli:
+- player_full_names.csv, written by scripts/fetch_full_names.py
+- player_name_corrections.csv, written by hand for names Wikidata lacks or has wrong.
+  It is separate so that a new Wikidata lookup never overwrites it.
+
 Run it after the match files are loaded, because aliases are only added for
 players already in the database. Running it twice changes nothing.
 
@@ -12,6 +16,7 @@ from ingest.db import connect
 from ingest.seeds import SEED_DIR, read_csv_rows
 
 FULL_NAMES_FILE = SEED_DIR / "player_full_names.csv"
+CORRECTIONS_FILE = SEED_DIR / "player_name_corrections.csv"
 
 
 def add_full_name_aliases(cursor, rows):
@@ -30,7 +35,7 @@ def add_full_name_aliases(cursor, rows):
 
 
 def main():
-    rows = read_csv_rows(FULL_NAMES_FILE)
+    rows = read_csv_rows(FULL_NAMES_FILE) + read_csv_rows(CORRECTIONS_FILE)
     with connect() as connection:
         with connection.cursor() as cursor:
             added = add_full_name_aliases(cursor, rows)

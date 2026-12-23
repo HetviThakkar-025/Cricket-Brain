@@ -91,6 +91,10 @@ def test_golden_match_run_out_is_not_credited_to_the_bowler(connection):
     ("Virat Kohli", "V Kohli"),
     ("Lasith Malinga", "SL Malinga"),
     ("Dinesh Karthik", "KD Karthik"),
+    # These three come from the hand-written corrections file.
+    ("Digvesh Rathi", "DS Rathi"),
+    ("Vipraj Nigam", "V Nigam"),
+    ("Anukul Roy", "AS Roy"),
 ])
 def test_full_name_finds_exactly_one_player(connection, typed_name, cricsheet_name):
     rows = connection.execute(
