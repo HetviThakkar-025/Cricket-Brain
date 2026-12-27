@@ -1,0 +1,112 @@
+"""Send messages to a language model: Gemini first, Groq as backup.
+
+Both offer an address that understands the openai package, so one function
+serves both. The keys are read from .env and never printed.
+"""
+
+import os
+from dataclasses import dataclass, field
+
+import openai
+
+from ask.prompt import REPLY_SCHEMA
+from ingest.settings import ENV_FILE, parse_env_text
+
+# When Gemini is overloaded it can hang. This is how long the user waits before Groq is tried.
+TIMEOUT_SECONDS = 20
+
+
+class ModelFailed(Exception):
+    """No model gave a reply."""
+
+
+@dataclass
+class Provider:
+    name: str
+    base_url: str
+    model: str
+    key_name: str
+    extra: dict = field(default_factory=dict)  # settings only this provider needs
+
+
+PROVIDERS = [
+    Provider(
+        "gemini", "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "gemini-3.8-flash", "GEMINI_API_KEY",
+    ),
+    Provider(
+        "groq", "https://api.groq.com/openai/v1",
+        "openai/gpt-oss-120b", "GROQ_API_KEY",
+        # The default limit may cut a reply short. The free plan allows about 8,000 tokens a minute.
+        {"max_completion_tokens": 3000},
+    ),
+]
+
+# Problems with the service, not with our request, so the other model may still work.
+TEMPORARY_ERRORS = (openai.RateLimitError, openai.APIConnectionError, openai.InternalServerError)
+
+
+def read_key(key_name):
+    """The key from the environment or .env, or None."""
+    file_values = {}
+    if ENV_FILE.exists():
+        file_values = parse_env_text(ENV_FILE.read_text(encoding="utf-8"))
+    return os.environ.get(key_name) or file_values.get(key_name)
+
+
+def call_provider(provider, key, messages):
+    """Return the text of one reply."""
+    # max_retries=0: the package would otherwise repeat calls and use up the free limit.
+    client = openai.OpenAI(api_key=key, base_url=provider.base_url, timeout=TIMEOUT_SECONDS, max_retries=0)
+    response = client.chat.completions.create(
+        model=provider.model,
+        messages=messages,
+        reasoning_effort="low",
+        response_format={
+            "type": "json_schema",
+            "json_schema": {"name": "sql_reply", "strict": True, "schema": REPLY_SCHEMA},
+        },
+        **provider.extra,
+    )
+    return response.choices[0].message.content or ""
+
+
+def ask_model(messages, only=None):
+    """Return (reply text, provider name) from the first provider that answers.
+
+    `only` names one provider, for comparing the two. A temporary error moves on
+    to the next provider. Any other error, such as a wrong key, stops here so
+    that it is noticed instead of hidden by the backup.
+    """
+    problems = []
+    for provider in PROVIDERS:
+        if only and provider.name != only:
+            continue
+        key = read_key(provider.key_name)
+        if not key:
+            problems.append(f"{provider.name}: {provider.key_name} is not set")
+            continue
+        try:
+            return call_provider(provider, key, messages), provider.name
+        except TEMPORARY_ERRORS as error:
+            problems.append(f"{provider.name}: {type(error).__name__}")
+        except openai.OpenAIError as error:
+            # Some services repeat part of the request in the message, so hide the key.
+            message = str(error).replace(key, "***")
+            raise ModelFailed(f"{provider.name} refused the request: {message}")
+    raise ModelFailed("No model could answer. " + "; ".join(problems))
+
+
+def make_asker(only=None):
+    """Return a function for one question that stays with the model that answered first.
+
+    Without this, a corrected retry would wait for an overloaded Gemini again.
+    """
+    provider_name = only
+
+    def ask(messages):
+        nonlocal provider_name
+        text, provider_name = ask_model(messages, provider_name)
+        return text, provider_name
+
+    return ask
