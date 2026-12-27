@@ -6,6 +6,8 @@ from ask.find_names import (
     ASK, FOUND, NOT_FOUND, Player, Team, find_player, find_team, load_players, load_teams,
 )
 from ingest.db import connect
+from ingest.load_full_names import NICKNAMES_FILE
+from ingest.seeds import read_csv_rows
 
 PLAYERS = [
     Player("p1", "V Kohli", ["V Kohli", "Virat Kohli"], 282),
@@ -145,3 +147,32 @@ def test_real_team_names(loaded_names):
     assert find_team("RCB", teams).match.name == "Royal Challengers Bengaluru"
     assert find_team("DC", teams).status == ASK
     assert find_team("DC", teams, 2010).match.name == "Deccan Chargers"
+
+
+@pytest.mark.parametrize("row", read_csv_rows(NICKNAMES_FILE), ids=lambda row: row["nickname"])
+def test_every_nickname_finds_its_player(loaded_names, row):
+    """Also catches a wrong id in the CSV and a nickname that another player shares."""
+    result = find_player(row["nickname"], loaded_names[0])
+    assert (result.status, result.was_assumed) == (FOUND, False)
+    assert result.match.player_id == row["player_id"]
+    assert result.match.name == row["cricsheet_name"]
+
+
+@pytest.mark.parametrize("typed, expected", [
+    ("Mumbai", "Mumbai Indians"),
+    ("Delhi", "Delhi Capitals"),
+    ("Bangalore", "Royal Challengers Bengaluru"),
+])
+def test_place_with_one_team(loaded_names, typed, expected):
+    assert find_team(typed, loaded_names[1]).match.name == expected
+
+
+@pytest.mark.parametrize("typed, expected", [
+    ("Hyderabad", ["Deccan Chargers", "Sunrisers Hyderabad"]),
+    ("Gujarat", ["Gujarat Lions", "Gujarat Titans"]),
+    ("Pune", ["Pune Warriors India", "Rising Pune Supergiant"]),
+])
+def test_place_with_two_teams_asks(loaded_names, typed, expected):
+    result = find_team(typed, loaded_names[1])
+    assert result.status == ASK
+    assert [team.name for team in result.options] == expected

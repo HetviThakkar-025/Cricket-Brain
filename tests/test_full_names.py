@@ -3,7 +3,7 @@
 import pytest
 
 from ingest.db import connect
-from ingest.load_full_names import add_full_name_aliases
+from ingest.load_full_names import add_player_aliases
 from scripts.fetch_full_names import read_names
 
 
@@ -46,7 +46,7 @@ def test_alias_is_added_once_and_only_for_loaded_players(cursor):
         {"player_id": "test-p1", "full_name": "Test Player"},
         {"player_id": "test-not-loaded", "full_name": "Nobody"},
     ]
-    assert add_full_name_aliases(cursor, rows) == 1
-    assert add_full_name_aliases(cursor, rows) == 0
+    assert add_player_aliases(cursor, rows, "full_name") == 1
+    assert add_player_aliases(cursor, rows, "full_name") == 0
     cursor.execute("SELECT alias FROM aliases WHERE entity_id LIKE 'test-%'")
     assert cursor.fetchall() == [("Test Player",)]

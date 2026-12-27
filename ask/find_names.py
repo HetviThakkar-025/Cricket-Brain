@@ -23,7 +23,8 @@ CLEAR_LEAD = 5
 # "SK" or "R" is a set of initials, not a first name.
 SHORTEST_FIRST_NAME = 3
 
-# DC is the only short form that two teams share.
+# Other shared names, such as Pune, always lead to a question. DC is common enough
+# to settle from the season.
 DECCAN_LAST_SEASON = 2012
 DELHI_CAPITALS_FIRST_SEASON = 2019
 
