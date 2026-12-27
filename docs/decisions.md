@@ -14,6 +14,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-006](#d-006-compute-row-only-rules-as-generated-columns-and-context-rules-in-python) | Compute row-only rules as generated columns and context rules in Python | 2026-12-15 |
 | [D-007](#d-007-load-each-match-file-as-one-replaceable-unit-with-blocking-checks-and-seeded-reference-data) | Load each match file as one replaceable unit, with blocking checks and seeded reference data | 2026-12-22 |
 | [D-010](#d-010-answer-stat-questions-with-checked-sql-over-a-small-set-of-views) | Answer stat questions with checked SQL over a small set of views | 2026-12-23 |
+| [D-016](#d-016-resolve-names-in-ordered-steps-and-ask-when-the-match-is-unclear) | Resolve names in ordered steps and ask when the match is unclear | 2026-12-27 |
 
 ---
 
@@ -188,3 +189,25 @@ The database blocks harmful queries even if the checking code has a bug, and mos
 ### Alternatives considered
 
 Showing the model the raw tables was rejected because of the joins and filters it would have to remember every time. Offering only finished statistics was rejected because they cannot answer questions with filters such as phase or venue. Describing the formulas in the prompt was rejected because the model could apply them wrongly. Relying on a read-only transaction as the existing user was rejected because of the access I found in testing. Searching the SQL text for forbidden words was rejected because it is easy to evade and can block harmless queries. Relying only on the restricted database user was rejected because Postgres system tables would stay readable. Unlimited retries were rejected because of the language model's free-tier limits, and retrying empty results was rejected because no matches can be the correct answer.
+
+---
+
+## D-016: Resolve names in ordered steps and ask when the match is unclear
+
+**Date:** 2026-12-27
+
+### Context
+
+People type short names, while the data identifies each player by an id. I measured how often names collide among the 809 players who appear in a match squad. Only 1 of 1,455 complete names belongs to more than one player, but 78 of 639 surnames and 121 of 617 first names do. D-010 said that the user is asked whenever a name matches more than one player. That would interrupt a question about Kohli to offer a choice between a player with 282 matches and one with 4. Among team names and abbreviations, only DC is ambiguous, because it can mean Deccan Chargers or Delhi Capitals.
+
+### Decision
+
+A player's name is tried as a complete name, then as a surname, then as a first name, and the search stops at the first step that finds a match. If that step finds several players, the one with the most matches is chosen only when they have at least five times as many as the next, and the answer states which player was assumed. Otherwise the user is asked. This replaces the rule in D-010 that the user is always asked, and the rest of D-010 stands. DC means Deccan Chargers for seasons up to 2012 and Delhi Capitals from 2019. If the question gives no season, or one between those years, the user is asked. Nicknames come from a short hand-written list that I approve. A name that matches nothing is reported as not found.
+
+### Consequences
+
+Common short names work without an extra question, and every assumption is visible to the user. In 28 of the 78 shared surnames the leading player passes the five-times rule, and the other 50 lead to a question. The threshold is my judgement and can produce close calls: Ashwin is asked about because 219 matches is just under five times 44. A user who means a less common match, such as Rahul Dravid when typing Rahul, has to give the complete name. Match counts change as new files are loaded, so the result for a short name can change too. The nickname list has to be maintained by hand, and misspelled names are not corrected.
+
+### Alternatives considered
+
+Always asking was rejected because many shared names have one obvious meaning. Always choosing the player with the most matches was rejected because it would silently pick between players such as Hardik and Krunal Pandya, who have 162 and 158 matches. Treating every word of a name equally was rejected because Rahul would then match seven players instead of KL Rahul. Fuzzy matching was rejected for now because it can choose the wrong player without any sign of an error.
