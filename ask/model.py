@@ -1,4 +1,4 @@
-"""Send messages to a language model: Gemini first, Groq as backup.
+"""Send messages to a language model: Groq first, Gemini as backup (D-017).
 
 Both offer an address that understands the openai package, so one function
 serves both. The keys are read from .env and never printed.
@@ -12,7 +12,7 @@ import openai
 from ask.prompt import REPLY_SCHEMA
 from ingest.settings import ENV_FILE, parse_env_text
 
-# When Gemini is overloaded it can hang. This is how long the user waits before Groq is tried.
+# An overloaded service can hang. This is how long the user waits before the next one is tried.
 TIMEOUT_SECONDS = 20
 
 
@@ -31,14 +31,14 @@ class Provider:
 
 PROVIDERS = [
     Provider(
-        "gemini", "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "gemini-3.8-flash", "GEMINI_API_KEY",
-    ),
-    Provider(
         "groq", "https://api.groq.com/openai/v1",
         "openai/gpt-oss-120b", "GROQ_API_KEY",
         # The default limit may cut a reply short. The free plan allows about 8,000 tokens a minute.
         {"max_completion_tokens": 3000},
+    ),
+    Provider(
+        "gemini", "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "gemini-3.5-flash-lite", "GEMINI_API_KEY",
     ),
 ]
 
@@ -101,7 +101,7 @@ def ask_model(messages, only=None):
 def make_asker(only=None):
     """Return a function for one question that stays with the model that answered first.
 
-    Without this, a corrected retry would wait for an overloaded Gemini again.
+    Without this, a corrected retry would try the unavailable model again.
     """
     provider_name = only
 

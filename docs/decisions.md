@@ -15,6 +15,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-007](#d-007-load-each-match-file-as-one-replaceable-unit-with-blocking-checks-and-seeded-reference-data) | Load each match file as one replaceable unit, with blocking checks and seeded reference data | 2026-12-22 |
 | [D-010](#d-010-answer-stat-questions-with-checked-sql-over-a-small-set-of-views) | Answer stat questions with checked SQL over a small set of views | 2026-12-23 |
 | [D-016](#d-016-resolve-names-in-ordered-steps-and-ask-when-the-match-is-unclear) | Resolve names in ordered steps and ask when the match is unclear | 2026-12-27 |
+| [D-017](#d-017-write-each-query-with-one-model-call-and-let-code-fill-in-names-and-print-the-answer) | Write each query with one model call and let code fill in names and print the answer | 2026-12-27 |
 
 ---
 
@@ -211,3 +212,25 @@ Common short names work without an extra question, and every assumption is visib
 ### Alternatives considered
 
 Always asking was rejected because many shared names have one obvious meaning. Always choosing the player with the most matches was rejected because it would silently pick between players such as Hardik and Krunal Pandya, who have 162 and 158 matches. Treating every word of a name equally was rejected because Rahul would then match seven players instead of KL Rahul. Fuzzy matching was rejected for now because it can choose the wrong player without any sign of an error.
+
+---
+
+## D-017: Write each query with one model call and let code fill in names and print the answer
+
+**Date:** 2026-12-27
+
+### Context
+
+D-010 fixed how generated SQL is checked and run, but not how the model is called. The SQL needs a player's id, while the question only contains a name such as Kohli, and D-016 resolves names in code. Free tiers limit how often a model can be called: Groq lists 10 requests a minute and 100 a day for the model I use. A free service can also be unavailable. On the day I built this, the larger Gemini Flash model I had planned to use first returned overload errors or timed out on every request, while the smaller Flash-Lite model answered. Finally, a question such as who has the best strike rate has no useful answer without a minimum. My first version named a player who had scored 8 runs from 2 balls.
+
+### Decision
+
+Each question uses one model call, plus the single corrected retry from D-010. The model writes placeholders such as `PLAYER_1` in the SQL and lists the words of the question that each one stands for. My code checks that those words are in the question, resolves them using D-016 and fills in the id or team name. Code also prints the answer: the result table, how each name was read, any note from the model and the SQL. Groq (`openai/gpt-oss-120b`) is tried first, and Gemini (`gemini-3.5-flash-lite`) takes over after a rate limit, a server error or 20 seconds without a reply. A rejected key stops with a message. Rankings by a rate use minimums that I set, listed with the other definitions in the data exploration document, unless the question gives its own.
+
+### Consequences
+
+The model never sees or guesses a player id, and it cannot misquote a number, because it never sees the results. Only the question, the view descriptions and any SQL error are sent out, which matters because Google uses free-tier prompts to improve its products. The answers are plain tables instead of sentences. Groq reports a reached limit at once, so switching for that reason adds almost no wait, but a service that hangs costs the user 20 seconds. The two models may also write different SQL for the same question, so each answer names the model that produced it. The minimums are instructions to the model and are not enforced by code, so the evaluation slice has to measure how often they are followed.
+
+### Alternatives considered
+
+A first call to extract names and a second to write SQL was rejected because it doubles the use of a limited quota. Letting the model write player names directly was rejected because it could choose the wrong player without any error. A further call to phrase the answer as a sentence was rejected for now because it could change a number. Trying Gemini first was rejected because its overloaded models hang instead of failing quickly, so many questions would start with a 20-second wait. Switching models by hand was rejected because a rate limit would stop the user. Ranking without a minimum was rejected because players with a handful of balls would lead every list.

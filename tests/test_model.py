@@ -25,9 +25,9 @@ def use_fake_calls(monkeypatch, outcomes, key="secret-key"):
     monkeypatch.setattr(model, "read_key", lambda name: key)
 
 
-def test_gemini_is_first(monkeypatch):
+def test_groq_is_first(monkeypatch):
     use_fake_calls(monkeypatch, {"gemini": "A", "groq": "B"})
-    assert ask_model([]) == ("A", "gemini")
+    assert ask_model([]) == ("B", "groq")
 
 
 @pytest.mark.parametrize("error", [
@@ -35,34 +35,34 @@ def test_gemini_is_first(monkeypatch):
     status_error(openai.InternalServerError, 503),
     openai.APITimeoutError(REQUEST),
 ])
-def test_groq_takes_over_when_gemini_is_unavailable(monkeypatch, error):
-    use_fake_calls(monkeypatch, {"gemini": error, "groq": "B"})
-    assert ask_model([]) == ("B", "groq")
+def test_gemini_takes_over_when_groq_is_unavailable(monkeypatch, error):
+    use_fake_calls(monkeypatch, {"gemini": "A", "groq": error})
+    assert ask_model([]) == ("A", "gemini")
 
 
 def test_wrong_key_is_reported_and_never_shown(monkeypatch):
     error = status_error(openai.AuthenticationError, 401, "bad key secret-key")
-    use_fake_calls(monkeypatch, {"gemini": error, "groq": "B"})
-    with pytest.raises(ModelFailed, match="gemini refused") as caught:
+    use_fake_calls(monkeypatch, {"gemini": "A", "groq": error})
+    with pytest.raises(ModelFailed, match="groq refused") as caught:
         ask_model([])
     assert "secret-key" not in str(caught.value)
 
 
 def test_one_model_can_be_forced(monkeypatch):
     use_fake_calls(monkeypatch, {"gemini": "A", "groq": "B"})
-    assert ask_model([], only="groq") == ("B", "groq")
+    assert ask_model([], only="gemini") == ("A", "gemini")
 
 
 def test_missing_keys_are_named(monkeypatch):
     use_fake_calls(monkeypatch, {}, key=None)
-    with pytest.raises(ModelFailed, match="GEMINI_API_KEY is not set"):
+    with pytest.raises(ModelFailed, match="GROQ_API_KEY is not set.*GEMINI_API_KEY is not set"):
         ask_model([])
 
 
 def test_a_retry_stays_with_the_model_that_answered(monkeypatch):
-    outcomes = {"gemini": status_error(openai.InternalServerError, 503), "groq": "B"}
+    outcomes = {"gemini": "A", "groq": status_error(openai.RateLimitError, 429)}
     use_fake_calls(monkeypatch, outcomes)
     ask = make_asker()
-    assert ask([]) == ("B", "groq")
-    outcomes["gemini"] = "A"  # Gemini is back, but this question stays with Groq
-    assert ask([]) == ("B", "groq")
+    assert ask([]) == ("A", "gemini")
+    outcomes["groq"] = "B"  # Groq is back, but this question stays with Gemini
+    assert ask([]) == ("A", "gemini")
