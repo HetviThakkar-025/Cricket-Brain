@@ -4,7 +4,7 @@ Ask a cricket question in plain English and get an answer you can check.
 
 Cricket Brain answers questions about IPL cricket from ball-by-ball data. Every answer comes with its evidence: the SQL query and result rows for a statistic, or the source passages for a match story. When the data cannot answer a question, it says so instead of guessing.
 
-> **Status:** in progress. The data model and ingestion pipeline are being built. Question answering comes next.
+> **Status:** in progress. Statistics questions work from the command line. Match stories, question routing, the API and a web page are not built yet.
 
 ## What it will answer
 
@@ -15,12 +15,79 @@ Cricket Brain answers questions about IPL cricket from ball-by-ball data. Every 
 | Both | "Who took the most wickets in the match where KKR scored 222?" | SQL and retrieval combined |
 | Out of scope | "Who will win next season?" | Politely refused, along with any opinion or prediction |
 
+## Example
+
+```
+> python -m ask "How many runs did Rohit score against CSK?"
+
+total_runs
+----------
+972
+
+Notes:
+- 'Rohit' was taken as RG Sharma
+- 'CSK' was taken as Chennai Super Kings
+
+SQL:
+SELECT
+  COALESCE(SUM(runs), 0) AS total_runs
+FROM batting_innings
+WHERE
+  batter_id = '740742ef' AND bowling_team = 'Chennai Super Kings'
+
+Model: groq, attempts: 1. Data: Cricsheet.
+```
+
+If a name is unclear, such as Pandya, it asks which player you mean.
+
 ## How it works
+
+Steps 1 and 3 work today for statistics. Routing, stories and the verification step are planned.
 
 1. **Ingestion:** 1,243 IPL match files (2008 to 2026, about 296,000 deliveries) are validated and loaded into PostgreSQL. Cricket rules such as legal balls, free hits and match phases are computed once at load time and tested.
 2. **Routing:** each question is classified as a statistic, a story, both, or out of scope.
-3. **Answering:** statistics go through a guarded text-to-SQL step (read-only access, SELECT only, row limits). Stories go through hybrid search with reranking.
+3. **Answering:** statistics go through a guarded text-to-SQL step (read-only access, SELECT only, time and row limits). The language model writes the query, and code fills in the players and prints the result. Stories will go through hybrid search with reranking.
 4. **Verification:** every number and name in the answer must appear in the evidence, otherwise the system retries or declines to answer.
+
+## Run it yourself
+
+You need Python 3.12, PostgreSQL 16 and a free API key from [Groq](https://console.groq.com). A key from [Google AI Studio](https://aistudio.google.com) is optional and is used as a backup.
+
+1. **Install the packages** in a virtual environment. On Windows:
+
+   ```
+   python -m venv .venv
+   .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+
+2. **Get the data** from Cricsheet: unzip the IPL JSON files from the [downloads page](https://cricsheet.org/downloads/) into `data/ipl_json/`, and save `people.csv` and `venues.csv` from the [register](https://cricsheet.org/register/) in `data/`.
+
+3. **Create an empty PostgreSQL database** called `cricket_brain`.
+
+4. **Add your settings:** copy `.env.example` to `.env` and fill in the database password, the API keys and a new password of your choice for `READER_PASSWORD`. Git ignores `.env`.
+
+5. **Load the database.** The match files take about a minute.
+
+   ```
+   python -m ingest.check_connection
+   python -m ingest.apply_schema
+   python -m ingest.seeds
+   python -m ingest.load
+   python -m ingest.load_full_names
+   python -m ingest.apply_views
+   ```
+
+6. **Ask a question:**
+
+   ```
+   python -m ask "Who took the most wickets in 2024?"
+   python -m ask --model gemini "Who took the most wickets in 2024?"
+   ```
+
+Run the tests with `python -m pytest`. They need the loaded database but no API key. Some check exact totals for the 1,243 matches, so they fail if you load newer data.
+
+Your question is sent to Groq or Google. Google may use free-tier prompts to improve its products, so leave personal details out.
 
 ## Design
 
@@ -31,7 +98,7 @@ Every significant design choice is recorded with its reasons and the alternative
 
 ## Tech stack
 
-Python, PostgreSQL and pytest so far. Planned: FastAPI, LangGraph, an LLM served through Groq, pgvector, Redis and Docker.
+Python, PostgreSQL, sqlglot, pytest, and language models through Groq (`openai/gpt-oss-120b`) and Google (`gemini-3.5-flash-lite`). Planned: FastAPI, LangGraph, pgvector, Redis and Docker.
 
 ## Data
 
