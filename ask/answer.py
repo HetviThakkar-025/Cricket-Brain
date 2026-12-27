@@ -91,6 +91,13 @@ def check_no_ids_shown(result, players):
             raise SqlRejected("The result shows player ids. Select the player's name column instead.")
 
 
+def true_notes(notes, sql):
+    """Drop a note about a minimum when the SQL applies none, because it would be false."""
+    if "minimum" in notes.lower() and ">" not in sql:
+        return ""
+    return notes
+
+
 def answer_question(question, ask_model, players, teams, choose):
     """Return an Answer.
 
@@ -124,7 +131,7 @@ def answer_question(question, ask_model, players, teams, choose):
 
             result = run_sql(fill_placeholders(reply["sql"], values))
             check_no_ids_shown(result, players)
-            return Answer(result, "", name_notes, reply["notes"], model_name, attempt)
+            return Answer(result, "", name_notes, true_notes(reply["notes"], result.sql), model_name, attempt)
         except NameUnclear as error:
             return Answer(message=str(error), model_name=model_name, attempts=attempt)
         except (ReplyInvalid, SqlRejected, QueryFailed) as error:

@@ -54,6 +54,21 @@ Definitions:
 - A bowler's wickets need is_bowler_wicket. A team's wickets lost need is_dismissal.
 - Never join balls to wickets and then sum runs, because rows can repeat. Total each one first, then join.
 - overs is text for display. Do maths on legal_balls.
+- Columns starting with is_ and counts_as_ball_faced are true/false. Count them with
+  count(*) FILTER (WHERE counts_as_ball_faced), never sum().
+
+Minimums:
+- A question that names its player ("Bumrah's economy", "Kohli's average") never gets a minimum: no HAVING
+  and no note. Totals such as most runs never get one either.
+- Only when a question ranks players by a rate (best, worst, highest, lowest), put a minimum in HAVING.
+  Pick the line that fits. A phase is powerplay, middle or death overs.
+    whole innings, one season:            100 balls faced, 120 legal balls, 5 dismissals, 10 wickets
+    whole innings, all or many seasons:   500 balls faced, 600 legal balls, 20 dismissals, 50 wickets
+    one phase, one season:                50 balls faced, 60 legal balls, 3 dismissals, 5 wickets
+    one phase, all or many seasons:       250 balls faced, 300 legal balls, 10 dismissals, 25 wickets
+  Balls faced is for strike rate, legal balls for economy, dismissals for batting average and wickets for
+  bowling average. Say the minimum in "notes", for example "Minimum 100 balls faced."
+- A minimum given in the question replaces these.
 
 Names:
 - Never write a player or team name in the SQL. Use placeholders PLAYER_1, PLAYER_2, TEAM_1 and so on,
@@ -81,8 +96,7 @@ Set can_answer to false, with an empty sql and a short reason, when the question
 an opinion, is not about IPL statistics, or needs something the views do not hold (for example ball speed,
 shot type, player age, auction price, captains or maiden overs).
 If the question leaves something unclear, choose the simplest reading and say in "notes" what you chose, in
-one short sentence. For example, say what minimum you used, or that you used none, for a best average.
-Otherwise leave notes empty. Never put a statistic in notes or reason: you have not seen any results."""
+one short sentence. Leave notes empty when there is no such choice and no minimum. Never put a statistic in notes or reason: you have not seen any results."""
 
 # Every field is required, because strict mode on Groq does not allow optional ones.
 REPLY_SCHEMA = {

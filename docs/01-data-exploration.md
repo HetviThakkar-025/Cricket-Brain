@@ -226,6 +226,7 @@ Status: **Decided** (in this chat), **Proposed** (my suggestion, you confirm in 
 | Match winner            | `outcome.winner`, else `outcome.eliminator`, else none; separate result type (normal, tie, no result, D/L).       | Decided  |
 | Free hit                | Derived: the first legal ball after a no-ball.                                                                    | Decided  |
 | Default scope           | Super overs excluded unless asked.                                                                                | Decided  |
+| Minimum for ranking rates | Applies only when players are ranked by a rate. One season: 100 balls faced (strike rate), 120 legal balls (economy), 5 dismissals (batting average), 10 wickets (bowling average). Several seasons: 500, 600, 20 and 50. One phase: half of these, with 5 dismissals rounded to 3. A minimum given in the question replaces them. | Decided  |
 
 ---
 

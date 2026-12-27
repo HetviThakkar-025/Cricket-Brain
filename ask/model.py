@@ -61,7 +61,8 @@ def call_provider(provider, key, messages):
     response = client.chat.completions.create(
         model=provider.model,
         messages=messages,
-        reasoning_effort="low",
+        # With "low", Groq often broke the rules about minimums.
+        reasoning_effort="medium",
         response_format={
             "type": "json_schema",
             "json_schema": {"name": "sql_reply", "strict": True, "schema": REPLY_SCHEMA},

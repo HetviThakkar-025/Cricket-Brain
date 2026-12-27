@@ -8,7 +8,7 @@ import json
 import pytest
 
 from ask.__main__ import format_answer, load_names
-from ask.answer import answer_question
+from ask.answer import answer_question, true_notes
 from ask.prompt import VIEWS
 from ask.run_sql import run_sql
 
@@ -133,6 +133,12 @@ def test_retry_does_not_ask_the_user_twice(names):
                       reply(KOHLI_SQL, pandya))
     assert answer_question("How many innings for Pandya?", model, *names, choose).attempts == 2
     assert asked == ["Pandya"]
+
+
+def test_false_note_about_a_minimum_is_dropped():
+    assert true_notes("Minimum 60 legal balls.", "SELECT 1 FROM balls WHERE season = 2020") == ""
+    assert true_notes("Minimum 60 legal balls.", "... HAVING count(*) >= 60") == "Minimum 60 legal balls."
+    assert true_notes("Death overs only.", "SELECT 1 FROM balls") == "Death overs only."
 
 
 def test_empty_total_is_reported_as_no_data(names):
