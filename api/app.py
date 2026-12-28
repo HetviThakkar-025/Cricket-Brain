@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from api.cache import AnswerCache
 from ask.__main__ import load_names
-from ask.answer import FAILED, answer_question, choose_from, option_key
+from ask.answer import FAILED, NEEDS_CHOICE, answer_question, choose_from, option_key
 from ask.model import ModelFailed, make_asker
 from ingest.settings import PROJECT_ROOT, READER_KEYS, load_db_settings
 
@@ -30,6 +30,8 @@ MAX_CHOICES = 5
 MAX_CACHED_ANSWERS = 500
 
 cache = AnswerCache(MAX_CACHED_ANSWERS)
+# What the model wrote for questions that wait for a choice between names.
+waiting_replies = AnswerCache(MAX_CACHED_ANSWERS)
 
 logger = logging.getLogger("uvicorn.error")  # uvicorn already prints this one
 
@@ -115,6 +117,26 @@ def build_reply(answer):
     return reply
 
 
+def make_asker_for(question, choices):
+    """Return the function that asks the model.
+
+    After a choice between names, the first call gives back what the model
+    already wrote for this question. Only the name was missing, so asking again
+    would waste quota. After a restart nothing is saved, and the model is asked.
+    """
+    ask_model = make_asker()
+    saved = waiting_replies.get(question, {}) if choices else None
+
+    def ask(messages):
+        nonlocal saved
+        if saved is not None:
+            reply, saved = saved, None  # a corrected retry must reach the model
+            return reply
+        return ask_model(messages)
+
+    return ask
+
+
 @app.exception_handler(ModelFailed)
 @app.exception_handler(psycopg.Error)
 def service_unavailable(request: Request, error: Exception):
@@ -143,7 +165,10 @@ def ask(body: AskRequest, request: Request) -> AskReply:
         return saved_reply
 
     state = request.app.state
-    answer = answer_question(body.question, make_asker(), state.players, state.teams, choose_from(body.choices))
+    answer = answer_question(body.question, make_asker_for(body.question, body.choices),
+                             state.players, state.teams, choose_from(body.choices))
+    if answer.status == NEEDS_CHOICE:
+        waiting_replies.save(body.question, {}, (answer.model_reply, answer.model_name))
     reply = build_reply(answer)
     if answer.status == FAILED:
         # Not saved: another try may work. The visitor sees a plain message, the log has the cause.

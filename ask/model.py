@@ -5,6 +5,7 @@ serves both. The keys are read from .env and never printed.
 """
 
 import os
+import time
 from dataclasses import dataclass, field
 
 import openai
@@ -14,6 +15,9 @@ from ingest.settings import ENV_FILE, parse_env_text
 
 # An overloaded service can hang. This is how long the user waits before the next one is tried.
 TIMEOUT_SECONDS = 20
+
+# When a rate limit ends this soon, waiting is better than using the backup model.
+LONGEST_WAIT_SECONDS = 10
 
 
 class ModelFailed(Exception):
@@ -72,6 +76,29 @@ def call_provider(provider, key, messages):
     return response.choices[0].message.content or ""
 
 
+def seconds_to_wait(error):
+    """How long the service asks us to wait, or None when it is too long or not stated."""
+    try:
+        seconds = float(error.response.headers.get("retry-after", ""))
+    except ValueError:
+        return None
+    if 0 <= seconds <= LONGEST_WAIT_SECONDS:
+        return seconds
+    return None
+
+
+def call_with_short_wait(provider, key, messages):
+    """Like call_provider, but after a rate limit that ends soon it waits and tries once more."""
+    try:
+        return call_provider(provider, key, messages)
+    except openai.RateLimitError as error:
+        seconds = seconds_to_wait(error)
+        if seconds is None:
+            raise
+    time.sleep(seconds)
+    return call_provider(provider, key, messages)
+
+
 def ask_model(messages, only=None):
     """Return (reply text, provider name) from the first provider that answers.
 
@@ -88,7 +115,7 @@ def ask_model(messages, only=None):
             problems.append(f"{provider.name}: {provider.key_name} is not set")
             continue
         try:
-            return call_provider(provider, key, messages), provider.name
+            return call_with_short_wait(provider, key, messages), provider.name
         except TEMPORARY_ERRORS as error:
             problems.append(f"{provider.name}: {type(error).__name__}")
         except openai.OpenAIError as error:

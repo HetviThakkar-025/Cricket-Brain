@@ -66,3 +66,47 @@ def test_a_retry_stays_with_the_model_that_answered(monkeypatch):
     assert ask([]) == ("A", "gemini")
     outcomes["groq"] = "B"  # Groq is back, but this question stays with Gemini
     assert ask([]) == ("A", "gemini")
+
+
+# --- Waiting for a rate limit that ends soon ----------------------------------------
+
+def rate_limit(retry_after):
+    response = httpx.Response(429, request=REQUEST, headers={"retry-after": retry_after})
+    return openai.RateLimitError("limit", response=response, body=None)
+
+
+def use_groq_outcomes(monkeypatch, *outcomes):
+    """Groq gives these in order; Gemini always answers. Returns the list of waits."""
+    use_fake_calls(monkeypatch, {})
+    remaining = list(outcomes)
+
+    def fake_call(provider, key, messages):
+        outcome = remaining.pop(0) if provider.name == "groq" else "from gemini"
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    waits = []
+    monkeypatch.setattr(model, "call_provider", fake_call)
+    monkeypatch.setattr(model.time, "sleep", waits.append)
+    return waits
+
+
+@pytest.mark.parametrize("retry_after", ["3", "10"])
+def test_short_rate_limit_is_waited_for(monkeypatch, retry_after):
+    waits = use_groq_outcomes(monkeypatch, rate_limit(retry_after), "from groq")
+    assert ask_model([]) == ("from groq", "groq")
+    assert waits == [float(retry_after)]
+
+
+@pytest.mark.parametrize("retry_after", ["11", "3600", "", "soon", "-1", "nan"])
+def test_long_or_unknown_rate_limit_uses_the_backup_at_once(monkeypatch, retry_after):
+    waits = use_groq_outcomes(monkeypatch, rate_limit(retry_after))
+    assert ask_model([]) == ("from gemini", "gemini")
+    assert waits == []
+
+
+def test_waits_only_once(monkeypatch):
+    waits = use_groq_outcomes(monkeypatch, rate_limit("3"), rate_limit("3"))
+    assert ask_model([]) == ("from gemini", "gemini")
+    assert waits == [3.0]

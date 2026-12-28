@@ -20,6 +20,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-015](#d-015-serve-one-hand-written-web-page-from-the-api) | Serve one hand-written web page from the API | 2026-12-28 |
 | [D-016](#d-016-resolve-names-in-ordered-steps-and-ask-when-the-match-is-unclear) | Resolve names in ordered steps and ask when the match is unclear | 2026-12-27 |
 | [D-017](#d-017-write-each-query-with-one-model-call-and-let-code-fill-in-names-and-print-the-answer) | Write each query with one model call and let code fill in names and print the answer | 2026-12-27 |
+| [D-018](#d-018-wait-for-short-rate-limits-and-reuse-the-query-after-a-name-choice) | Wait for short rate limits and reuse the query after a name choice | 2026-12-28 |
 
 ---
 
@@ -326,3 +327,25 @@ The model never sees or guesses a player id, and it cannot misquote a number, be
 ### Alternatives considered
 
 A first call to extract names and a second to write SQL was rejected because it doubles the use of a limited quota. Letting the model write player names directly was rejected because it could choose the wrong player without any error. A further call to phrase the answer as a sentence was rejected for now because it could change a number. Trying Gemini first was rejected because its overloaded models hang instead of failing quickly, so many questions would start with a 20-second wait. Switching models by hand was rejected because a rate limit would stop the user. Ranking without a minimum was rejected because players with a handful of balls would lead every list.
+
+---
+
+## D-018: Wait for short rate limits and reuse the query after a name choice
+
+**Date:** 2026-12-28
+
+### Context
+
+On the first day of the public site, 2 of 7 new requests failed. Groq allows my key 8,000 tokens a minute, and a question uses about 2,400, so about three new questions fit in a minute, not the four I estimated in D-013. Groq often asked for a wait of only a few seconds, while Gemini was overloaded. One failure came after the user had chosen between two players, although the query was already written.
+
+### Decision
+
+When Groq asks for a wait of 10 seconds or less, the server waits and tries once more before using Gemini. This changes D-017. After a name choice, the server reuses the query it already has and fills in the chosen name. This changes D-009, where a choice cost a second model call. The reply is kept only in memory, so after a restart the model is asked again.
+
+### Consequences
+
+A name choice is now almost instant and uses no quota. Some answers take up to 10 seconds longer, and several new questions in the same minute can still fail.
+
+### Alternatives considered
+
+A longer wait was rejected because visitors may leave. Groq's paid plan was rejected for now because the site has few visitors. Showing an error at once was rejected because the wait is often only a few seconds.

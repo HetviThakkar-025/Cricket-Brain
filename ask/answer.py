@@ -48,6 +48,7 @@ class Answer:
     attempts: int = 0
     problem: str = ""        # the technical cause when both tries failed, for us and not for visitors
     unclear_names: list = field(default_factory=list)  # filled when the status is NEEDS_CHOICE
+    model_reply: str = ""    # also for NEEDS_CHOICE: the model's text, to use again with the choice
 
 
 def read_reply(text):
@@ -201,7 +202,7 @@ def answer_question(question, ask_model, players, teams, choose, clock=time.mono
 
             if unclear_names:
                 return Answer(NEEDS_CHOICE, message=describe_unclear(unclear_names), model_name=model_name,
-                              attempts=attempt, unclear_names=unclear_names)
+                              attempts=attempt, unclear_names=unclear_names, model_reply=text)
 
             result = run_sql(fill_placeholders(reply["sql"], values))
             check_no_ids_shown(result, players)

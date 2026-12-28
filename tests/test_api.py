@@ -28,6 +28,7 @@ def client():
 @pytest.fixture(autouse=True)
 def empty_cache(monkeypatch):
     monkeypatch.setattr(api, "cache", AnswerCache(10))
+    monkeypatch.setattr(api, "waiting_replies", AnswerCache(10))
 
 
 def use_model(monkeypatch, sql="", typed=None, route="STAT", notes="", error=None):
@@ -109,6 +110,44 @@ def test_choice_round_trip(client, monkeypatch):
     second = client.post("/ask", json={"question": question, "choices": {"Pandya": options[1]["key"]}}).json()
     assert second["status"] == "answered"
     assert second["notes"] == ["'Pandya' was taken as KH Pandya"]
+
+
+def pandya_options(client):
+    reply = client.post("/ask", json={"question": "How many innings for Pandya?"}).json()
+    return reply["unclear_names"][0]["options"]
+
+
+def test_choice_needs_no_second_model_call(client, monkeypatch):
+    calls = use_model(monkeypatch, INNINGS_SQL, "Pandya")
+    counts = []
+    for option in pandya_options(client):
+        body = {"question": "How many innings for Pandya?", "choices": {"Pandya": option["key"]}}
+        reply = client.post("/ask", json=body).json()
+        assert reply["status"] == "answered"
+        assert reply["notes"] == [f"'Pandya' was taken as {option['name']}"]
+        counts.append(reply["rows"][0][0])
+    assert counts[0] != counts[1]  # each player has their own answer
+    assert len(calls) == 1
+
+
+def test_choice_after_a_restart_asks_the_model_again(client, monkeypatch):
+    calls = use_model(monkeypatch, INNINGS_SQL, "Pandya")
+    key = pandya_options(client)[0]["key"]
+    monkeypatch.setattr(api, "waiting_replies", AnswerCache(10))
+    body = {"question": "How many innings for Pandya?", "choices": {"Pandya": key}}
+    assert client.post("/ask", json=body).json()["status"] == "answered"
+    assert len(calls) == 2
+
+
+def test_saved_reply_with_bad_sql_is_corrected_by_the_model(client, monkeypatch):
+    use_model(monkeypatch, "SELECT oops FROM balls WHERE batter_id = 'PLAYER_1'", "Pandya")
+    key = pandya_options(client)[0]["key"]
+    calls = use_model(monkeypatch, INNINGS_SQL, "Pandya")
+    body = {"question": "How many innings for Pandya?", "choices": {"Pandya": key}}
+    reply = client.post("/ask", json=body).json()
+    assert reply["status"] == "answered"
+    assert reply["attempts"] == 2
+    assert len(calls) == 1
 
 
 def test_repeated_question_needs_no_model(client, monkeypatch):
