@@ -4,7 +4,7 @@ Ask a cricket question in plain English and get an answer you can check.
 
 Cricket Brain answers questions about IPL cricket from ball-by-ball data. Every answer comes with its evidence: the SQL query and result rows for a statistic, or the source passages for a match story. When the data cannot answer a question, it says so instead of guessing.
 
-> **Status:** in progress. Statistics questions work from the command line and through a local web API. Match stories and a web page are not built yet.
+> **Status:** in progress. Statistics questions work from the command line and on a web page that runs locally. Match stories and a public link are not ready yet.
 
 ## What it will answer
 
@@ -85,7 +85,7 @@ You need Python 3.12, PostgreSQL 16 and a free API key from [Groq](https://conso
    python -m ask --model gemini "Who took the most wickets in 2024?"
    ```
 
-7. **Or start the web API** and open http://127.0.0.1:8000/docs to try it in the browser. It has no rate limit yet, so keep it on your own computer.
+7. **Or use the web page:** start the server and open http://127.0.0.1:8000. The API itself can be tried at http://127.0.0.1:8000/docs. It has no rate limit yet, so keep it on your own computer.
 
    ```
    python -m uvicorn api.app:app
@@ -110,4 +110,4 @@ Python, PostgreSQL, FastAPI, sqlglot, pytest, and language models through Groq (
 
 ## Data
 
-Ball-by-ball match data comes from [Cricsheet](https://cricsheet.org). Many thanks to Cricsheet for making it freely available. The raw files are not included in this repository.
+Contains information from [Cricsheet](https://cricsheet.org), which is made available under the [ODC Attribution License](https://opendatacommons.org/licenses/by/1-0/). Many thanks to Cricsheet for making its ball-by-ball data freely available. The raw files are not included in this repository.

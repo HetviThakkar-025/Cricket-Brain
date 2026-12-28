@@ -5,6 +5,7 @@ The SQL runs on the loaded database.
 
 import asyncio
 import json
+import re
 
 import psycopg
 import pytest
@@ -43,6 +44,25 @@ def use_model(monkeypatch, sql="", typed=None, route="STAT", notes="", error=Non
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_page_and_its_files_are_served(client):
+    page = client.get("/")
+    assert page.headers["content-type"].startswith("text/html")
+    files = set(re.findall(r'"(/static/[^"]+)"', page.text))
+    assert files == {"/static/style.css", "/static/app.js", "/static/ball.svg"}
+    for file in files:
+        assert client.get(file).status_code == 200
+
+
+def test_page_credits_cricsheet_with_its_licence(client):
+    page = client.get("/").text
+    assert 'href="https://cricsheet.org"' in page
+    assert 'href="https://opendatacommons.org/licenses/by/1-0/"' in page
+
+
+def test_page_and_api_agree_on_the_question_length(client):
+    assert f'maxlength="{api.MAX_QUESTION_LENGTH}"' in client.get("/").text
 
 
 def test_answer_has_the_evidence(client, monkeypatch):

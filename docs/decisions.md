@@ -15,6 +15,9 @@ This log records the significant design decisions for the project: what was deci
 | [D-007](#d-007-load-each-match-file-as-one-replaceable-unit-with-blocking-checks-and-seeded-reference-data) | Load each match file as one replaceable unit, with blocking checks and seeded reference data | 2026-12-22 |
 | [D-009](#d-009-route-each-question-inside-the-one-model-call-and-run-the-flow-in-plain-python) | Route each question inside the one model call and run the flow in plain Python | 2026-12-28 |
 | [D-010](#d-010-answer-stat-questions-with-checked-sql-over-a-small-set-of-views) | Answer stat questions with checked SQL over a small set of views | 2026-12-23 |
+| [D-013](#d-013-stay-on-free-model-plans-with-a-small-answer-cache) | Stay on free model plans with a small answer cache | 2026-12-28 |
+| [D-014](#d-014-host-the-api-on-render-and-the-database-on-neon) | Host the API on Render and the database on Neon | 2026-12-28 |
+| [D-015](#d-015-serve-one-hand-written-web-page-from-the-api) | Serve one hand-written web page from the API | 2026-12-28 |
 | [D-016](#d-016-resolve-names-in-ordered-steps-and-ask-when-the-match-is-unclear) | Resolve names in ordered steps and ask when the match is unclear | 2026-12-27 |
 | [D-017](#d-017-write-each-query-with-one-model-call-and-let-code-fill-in-names-and-print-the-answer) | Write each query with one model call and let code fill in names and print the answer | 2026-12-27 |
 
@@ -213,6 +216,72 @@ The database blocks harmful queries even if the checking code has a bug, and mos
 ### Alternatives considered
 
 Showing the model the raw tables was rejected because of the joins and filters it would have to remember every time. Offering only finished statistics was rejected because they cannot answer questions with filters such as phase or venue. Describing the formulas in the prompt was rejected because the model could apply them wrongly. Relying on a read-only transaction as the existing user was rejected because of the access I found in testing. Searching the SQL text for forbidden words was rejected because it is easy to evade and can block harmless queries. Relying only on the restricted database user was rejected because Postgres system tables would stay readable. Unlimited retries were rejected because of the language model's free-tier limits, and retrying empty results was rejected because no matches can be the correct answer.
+
+---
+
+## D-013: Stay on free model plans with a small answer cache
+
+**Date:** 2026-12-28
+
+### Context
+
+The public site depends on free model plans. Groq lists 10 requests and 8,000 tokens a minute and 100 requests a day, which is about four questions a minute. When I sent 11 requests, up to three at once, 3 failed because Groq's limit was reached while Gemini was returning server errors. I expect few visitors, and most will probably try the example questions.
+
+### Decision
+
+I stay on the free plans and keep finished answers in the server's memory, so a repeated question needs no model call. Failed answers are not kept. When no model is available, the visitor is asked to try again later. I set no limit per visitor and no daily cap of my own.
+
+### Consequences
+
+Example questions are fast after their first use, and running out of quota costs nothing. The cache is lost when the server restarts, which is also when newly loaded matches appear. One visitor or bot could use up the quota for the day. If I move to a paid plan, I must add limits first, because the same behaviour would then cost money.
+
+### Alternatives considered
+
+Limits per visitor and a daily cap were rejected for now because the expected traffic is small. A paid plan was rejected until real use shows that it is needed. Redis was rejected because one server can keep the cache in its own memory.
+
+---
+
+## D-014: Host the API on Render and the database on Neon
+
+**Date:** 2026-12-28
+
+### Context
+
+I want a public link at little or no cost. The database is 65 MB, and the API used about 86 MB of memory on my laptop. The API currently reads player and team names with the main database login, which can change data and should not be on a public server.
+
+### Decision
+
+The API runs on Render's free plan, with 512 MB of memory, and the data is in PostgreSQL on Neon's free plan, with 1 GB of storage. The public server gets a new login that can only read the name tables, next to the existing login for the statistics views. The main login stays on my laptop, where I load the data.
+
+### Consequences
+
+Hosting is free, but Render sleeps after 15 minutes without visitors and takes about a minute to wake. An always-on Render server costs $7 a month, and I can switch to it while I am applying for jobs. Neon may not allow the temporary file limit that I use against runaway queries, so I must test the slowest known query there before sharing the link.
+
+### Alternatives considered
+
+Render's free database was rejected because it expires after 30 days. Supabase was rejected because a free project pauses after a week without activity. Railway was rejected because its free plan is a $5 monthly credit that could run out.
+
+---
+
+## D-015: Serve one hand-written web page from the API
+
+**Date:** 2026-12-28
+
+### Context
+
+Visitors need a page that looks good, works on a phone and shows the evidence behind each answer. The API already returns everything such a page needs.
+
+### Decision
+
+The page is written in HTML, CSS and plain JavaScript, and FastAPI serves it from the same address as the API. It has a question box, example questions, buttons for choosing between unclear names, a results table and the SQL. It tells visitors that questions are sent to outside model services, and credits Cricsheet with its licence.
+
+### Consequences
+
+There is one address and one deployment, with no build step. Larger features, such as saved conversations, would be harder to add than with a framework.
+
+### Alternatives considered
+
+React on Vercel was rejected because it adds a second deployment and a build step for a single page. Tailwind was rejected because its production setup also needs a build step. Streamlit was rejected because it would run as another server and give me less control over the design.
 
 ---
 

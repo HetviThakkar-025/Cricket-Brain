@@ -1,9 +1,9 @@
-"""The web API: ask a question over HTTP and get the answer as JSON (D-009).
+"""The web API and the web page: ask a question over HTTP (D-009, D-015).
 
 Run it on this computer only; there is no rate limit yet:
     python -m uvicorn api.app:app
 
-Then open http://127.0.0.1:8000/docs to try it in the browser.
+Then open http://127.0.0.1:8000 for the page, or /docs to try the API itself.
 """
 
 import logging
@@ -13,13 +13,16 @@ from typing import Annotated, Any
 
 import psycopg
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from ask.__main__ import load_names
 from ask.answer import FAILED, answer_question, choose_from, option_key
 from ask.model import ModelFailed, make_asker
-from ingest.settings import READER_KEYS, load_db_settings
+from ingest.settings import PROJECT_ROOT, READER_KEYS, load_db_settings
+
+WEB_FOLDER = PROJECT_ROOT / "web"
 
 MAX_QUESTION_LENGTH = 300
 MAX_CHOICES = 5
@@ -73,6 +76,7 @@ async def prepare(app):
 
 
 app = FastAPI(title="Cricket Brain", lifespan=prepare)
+app.mount("/static", StaticFiles(directory=WEB_FOLDER), name="static")
 
 
 def to_json_value(value):
@@ -114,6 +118,11 @@ def service_unavailable(request: Request, error: Exception):
     logger.error("Question failed: %s: %s", type(error).__name__, error)
     reply = AskReply(status=FAILED, message="The service is not available right now. Please try again later.")
     return JSONResponse(reply.model_dump(), status_code=503)
+
+
+@app.get("/", include_in_schema=False)
+def page():
+    return FileResponse(WEB_FOLDER / "index.html")
 
 
 @app.get("/health")

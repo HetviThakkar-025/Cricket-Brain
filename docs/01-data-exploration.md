@@ -33,8 +33,8 @@ Each file has a `meta` block with `data_version`, `created` and `revision`. The 
 ### License and attribution
 
 - Cricsheet's own Register page says the People and Venue registers are available under the Open Data Commons Attribution License (ODC-By) and points to a Licensing page for details.
-- I did not find the license of the match data itself stated directly on a page I could read. One third-party site claims CC BY-SA 4.0; that is not authoritative.
-- **TODO before publishing:** read Cricsheet's Licensing page, record the exact license and required attribution here, and put the credit in the README. Until then, credit Cricsheet visibly.
+- Cricsheet's [licensing page](https://cricsheet.org/licensing/) puts the match data under the same license, [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). Only the XML match files differ (CC BY 4.0), and I use the JSON files. Checked on 2026-12-28.
+- The required notice, shown on the web page and in the README with both links: "Contains information from Cricsheet, which is made available under the ODC Attribution License."
 
 ### Seasons
 
@@ -257,7 +257,7 @@ Status: **Decided** (in this chat), **Proposed** (my suggestion, you confirm in 
 
 ## 8. Open questions for the design step
 
-1. Confirm the match-data license and attribution wording.
+1. Answered: the match data is under ODC-By 1.0; see License and attribution in this document.
 2. Do renamed venues share a registry id?
 3. Where do full player names (for "Virat Kohli") come from?
 4. Does `outcome.eliminator` hold the super-over winner? Check one tied match.
