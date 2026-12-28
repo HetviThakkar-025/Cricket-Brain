@@ -8,7 +8,8 @@ import os
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-ENV_FILE = PROJECT_ROOT / ".env"
+# Another file can be named for one command, to work on the hosted database (D-014).
+ENV_FILE = PROJECT_ROOT / os.environ.get("CRICKET_ENV_FILE", ".env")
 
 REQUIRED_KEYS = ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD"]
 READER_KEYS = ["PGHOST", "PGPORT", "PGDATABASE", "READER_PASSWORD"]

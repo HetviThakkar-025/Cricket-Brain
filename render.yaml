@@ -1,0 +1,28 @@
+# How Render runs the public server (D-014). No secrets here: "sync: false"
+# means the value is typed into Render's dashboard.
+services:
+  - type: web
+    name: cricket-brain
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn api.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: PGHOST
+        sync: false
+      - key: PGPORT
+        value: "5432"
+      - key: PGDATABASE
+        sync: false
+      - key: READER_PASSWORD
+        sync: false
+      - key: NAMES_PASSWORD
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

@@ -8,12 +8,20 @@ READER = "cricket_reader"
 NAMES_READER = "cricket_names"
 
 
+def choose_sslmode(host):
+    """Passwords and data must be encrypted on the way to a hosted database."""
+    if host in ("localhost", "127.0.0.1"):
+        return "prefer"
+    return "require"
+
+
 def connect():
     """Return a new psycopg connection using the settings from .env."""
     settings = load_db_settings()
     return psycopg.connect(
         host=settings["PGHOST"],
         port=settings["PGPORT"],
+        sslmode=choose_sslmode(settings["PGHOST"]),
         dbname=settings["PGDATABASE"],
         user=settings["PGUSER"],
         password=settings["PGPASSWORD"],
@@ -29,6 +37,7 @@ def connect_as_reader():
     return psycopg.connect(
         host=settings["PGHOST"],
         port=settings["PGPORT"],
+        sslmode=choose_sslmode(settings["PGHOST"]),
         dbname=settings["PGDATABASE"],
         user=READER,
         password=settings["READER_PASSWORD"],
@@ -45,6 +54,7 @@ def connect_for_names():
     return psycopg.connect(
         host=settings["PGHOST"],
         port=settings["PGPORT"],
+        sslmode=choose_sslmode(settings["PGHOST"]),
         dbname=settings["PGDATABASE"],
         user=NAMES_READER,
         password=settings["NAMES_PASSWORD"],

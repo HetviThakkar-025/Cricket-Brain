@@ -1,13 +1,13 @@
 """Tests for the views, functions and read-only users (D-010, D-014), on the loaded database.
 
-Run after `python -m ingest.apply_views`. Nothing here needs the reader's password:
-SET ROLE lets the admin user act with the reader's permissions.
+Run after `python -m ingest.apply_views`, with the passwords of both read-only users in .env.
 """
 
 import psycopg
 import pytest
 
-from ingest.db import NAMES_READER, READER, connect, connect_for_names
+from ingest.apply_views import limit_temp_files
+from ingest.db import NAMES_READER, READER, connect, connect_as_reader, connect_for_names
 
 FIRST_MATCH = 335982
 
@@ -143,10 +143,9 @@ def test_caught_and_bowled_counts_as_a_catch_for_the_bowler(connection):
 
 @pytest.fixture
 def reader():
-    """A connection acting as the reader, not read-only, so permissions are tested alone."""
-    connection = connect()
-    connection.execute(f"SET ROLE {READER}")
-    connection.commit()
+    """The reader's own login, not read-only, so permissions are tested alone."""
+    connection = connect_as_reader()
+    connection.read_only = False
     yield connection
     connection.rollback()
     connection.close()
@@ -187,18 +186,28 @@ def test_reader_login_defaults(connection):
     settings = fetch_row(connection, "SELECT rolconfig FROM pg_roles WHERE rolname = %s", (READER,))[0]
     assert "default_transaction_read_only=on" in settings
     assert "statement_timeout=5s" in settings
-    assert "temp_file_limit=256MB" in settings
     assert "max_parallel_workers_per_gather=0" in settings
+
+
+def test_reader_has_a_temp_file_limit(connection):
+    settings = fetch_row(connection, "SELECT rolconfig FROM pg_roles WHERE rolname = %s", (READER,))[0]
+    assert "temp_file_limit=256MB" in settings
+
+
+def test_refused_temp_file_limit_does_not_stop_the_setup(names_reader):
+    with names_reader.cursor() as cursor:
+        cursor.execute("SELECT 1")
+        assert limit_temp_files(cursor) is False
+        assert cursor.execute("SELECT 2").fetchone() == (2,)  # the outer transaction still works
 
 
 # --- The user for name lookups ----------------------------------------------------
 
 @pytest.fixture
 def names_reader():
-    """A connection acting as the names user, not read-only, so permissions are tested alone."""
-    connection = connect()
-    connection.execute(f"SET ROLE {NAMES_READER}")
-    connection.commit()
+    """The names user's own login, not read-only, so permissions are tested alone."""
+    connection = connect_for_names()
+    connection.read_only = False
     yield connection
     connection.rollback()
     connection.close()

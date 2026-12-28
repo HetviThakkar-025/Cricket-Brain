@@ -8,7 +8,7 @@ Usage:
 
 import os
 
-from psycopg import sql
+from psycopg import errors, sql
 
 from ingest.db import NAMES_READER, READER, connect
 from ingest.settings import ENV_FILE, PROJECT_ROOT, parse_env_text
@@ -35,9 +35,20 @@ def limit_reader(cursor):
     cursor.execute(f"ALTER ROLE {READER} SET statement_timeout = '5s'")
     cursor.execute(f"ALTER ROLE {READER} SET search_path = stats")
     # A badly written join can spill hundreds of MB to disk and overrun the timeout
-    # while Postgres cleans up. These two keep it small; normal queries need about 60MB.
-    cursor.execute(f"ALTER ROLE {READER} SET temp_file_limit = '256MB'")
+    # while Postgres cleans up. This and limit_temp_files keep it small.
     cursor.execute(f"ALTER ROLE {READER} SET max_parallel_workers_per_gather = 0")
+
+
+def limit_temp_files(cursor):
+    """Return False when the server refuses: only a superuser may set this, and hosts keep that role."""
+    try:
+        # The inner transaction keeps a refusal from undoing the rest of the work.
+        with cursor.connection.transaction():
+            # Normal queries need about 60MB.
+            cursor.execute(f"ALTER ROLE {READER} SET temp_file_limit = '256MB'")
+    except errors.InsufficientPrivilege:
+        return False
+    return True
 
 
 def limit_names_reader(cursor):
@@ -67,12 +78,15 @@ def main():
             for user in passwords:
                 create_user_if_missing(cursor, user)
             limit_reader(cursor)
+            has_temp_limit = limit_temp_files(cursor)
             limit_names_reader(cursor)
             for user, password in passwords.items():
                 if password:
                     set_password(cursor, user, password)
 
     print(f"Created the stats views and functions, readable by {READER}. {NAMES_READER} can read the name tables.")
+    if not has_temp_limit:
+        print("Warning: this server does not allow temp_file_limit. Only the timeout stops runaway queries.")
     for user, password in passwords.items():
         if not password:
             print(f"No password found for {user}: set READER_PASSWORD and NAMES_PASSWORD in .env and run this again.")
