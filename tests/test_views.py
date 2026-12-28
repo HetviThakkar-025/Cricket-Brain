@@ -7,7 +7,7 @@ import psycopg
 import pytest
 
 from ingest.apply_views import limit_temp_files
-from ingest.db import NAMES_READER, READER, connect, connect_as_reader, connect_for_names
+from ingest.db import NAMES_READER, READER, choose_sslmode, connect, connect_as_reader, connect_for_names
 
 FIRST_MATCH = 335982
 
@@ -190,6 +190,8 @@ def test_reader_login_defaults(connection):
 
 
 def test_reader_has_a_temp_file_limit(connection):
+    if choose_sslmode(connection.info.host) == "require":
+        pytest.skip("A hosted server does not let us set this; the timeout is the protection there.")
     settings = fetch_row(connection, "SELECT rolconfig FROM pg_roles WHERE rolname = %s", (READER,))[0]
     assert "temp_file_limit=256MB" in settings
 
