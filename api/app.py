@@ -1,0 +1,130 @@
+"""The web API: ask a question over HTTP and get the answer as JSON (D-009).
+
+Run it on this computer only; there is no rate limit yet:
+    python -m uvicorn api.app:app
+
+Then open http://127.0.0.1:8000/docs to try it in the browser.
+"""
+
+import logging
+from contextlib import asynccontextmanager
+from decimal import Decimal
+from typing import Annotated, Any
+
+import psycopg
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, StringConstraints
+
+from ask.__main__ import load_names
+from ask.answer import FAILED, answer_question, choose_from, option_key
+from ask.model import ModelFailed, make_asker
+from ingest.settings import READER_KEYS, load_db_settings
+
+MAX_QUESTION_LENGTH = 300
+MAX_CHOICES = 5
+
+logger = logging.getLogger("uvicorn.error")  # uvicorn already prints this one
+
+Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUESTION_LENGTH)]
+ShortText = Annotated[str, StringConstraints(max_length=100)]
+
+
+class AskRequest(BaseModel):
+    question: Question
+    # The typed name and the key of the chosen option, for example {"Pandya": "<key>"}.
+    choices: dict[ShortText, ShortText] = Field(default_factory=dict, max_length=MAX_CHOICES)
+
+
+class NameOption(BaseModel):
+    key: str    # what to send back in choices
+    name: str
+    also_known_as: list[str]
+    matches: int | None  # helps to tell players apart; None for a team
+
+
+class UnclearNameReply(BaseModel):
+    typed: str
+    kind: str
+    options: list[NameOption]
+
+
+class AskReply(BaseModel):
+    status: str
+    message: str = ""
+    columns: list[str] = []
+    rows: list[list[Any]] = []
+    was_cut: bool = False  # True when there were more rows than we show
+    notes: list[str] = []
+    sql: str = ""
+    unclear_names: list[UnclearNameReply] = []
+    model: str = ""
+    attempts: int = 0
+    data_source: str = "Cricsheet"
+
+
+@asynccontextmanager
+async def prepare(app):
+    """Runs once at the start. A missing setting stops the server here, not during a question."""
+    load_db_settings(READER_KEYS)
+    # Names change only when new matches are loaded; restart the server after that.
+    app.state.players, app.state.teams = load_names()
+    yield
+
+
+app = FastAPI(title="Cricket Brain", lifespan=prepare)
+
+
+def to_json_value(value):
+    """Postgres decimals would become text in JSON, so send them as numbers."""
+    if isinstance(value, Decimal):
+        # sum() gives a decimal even for whole numbers; 972 should not become 972.0.
+        has_no_decimals = value.as_tuple().exponent == 0
+        return int(value) if has_no_decimals else float(value)
+    return value
+
+
+def describe_option(option):
+    other_names = sorted(set(option.all_names) - {option.name})
+    return NameOption(key=option_key(option), name=option.name, also_known_as=other_names,
+                      matches=getattr(option, "matches", None))
+
+
+def build_reply(answer):
+    """Turn an Answer into the JSON reply."""
+    reply = AskReply(status=answer.status, message=answer.message, notes=list(answer.name_notes),
+                     model=answer.model_name, attempts=answer.attempts)
+    if answer.model_notes:
+        reply.notes.append(answer.model_notes)
+    if answer.result is not None:
+        reply.columns = answer.result.columns
+        reply.rows = [[to_json_value(value) for value in row] for row in answer.result.rows]
+        reply.was_cut = answer.result.was_cut
+        reply.sql = answer.result.sql
+    for unclear in answer.unclear_names:
+        options = [describe_option(option) for option in unclear.options]
+        reply.unclear_names.append(UnclearNameReply(typed=unclear.typed, kind=unclear.kind, options=options))
+    return reply
+
+
+@app.exception_handler(ModelFailed)
+@app.exception_handler(psycopg.Error)
+def service_unavailable(request: Request, error: Exception):
+    """The details go to our log only: they can name keys, hosts and users."""
+    logger.error("Question failed: %s: %s", type(error).__name__, error)
+    reply = AskReply(status=FAILED, message="The service is not available right now. Please try again later.")
+    return JSONResponse(reply.model_dump(), status_code=503)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+# A plain def, not async: the model call blocks, and FastAPI runs plain functions
+# in separate threads so that other requests are not held up.
+@app.post("/ask")
+def ask(body: AskRequest, request: Request) -> AskReply:
+    state = request.app.state
+    answer = answer_question(body.question, make_asker(), state.players, state.teams, choose_from(body.choices))
+    return build_reply(answer)

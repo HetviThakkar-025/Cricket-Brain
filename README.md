@@ -4,7 +4,7 @@ Ask a cricket question in plain English and get an answer you can check.
 
 Cricket Brain answers questions about IPL cricket from ball-by-ball data. Every answer comes with its evidence: the SQL query and result rows for a statistic, or the source passages for a match story. When the data cannot answer a question, it says so instead of guessing.
 
-> **Status:** in progress. Statistics questions work from the command line. Match stories, question routing, the API and a web page are not built yet.
+> **Status:** in progress. Statistics questions work from the command line and through a local web API. Match stories and a web page are not built yet.
 
 ## What it will answer
 
@@ -42,10 +42,10 @@ If a name is unclear, such as Pandya, it asks which player you mean.
 
 ## How it works
 
-Steps 1 and 3 work today for statistics. Routing, stories and the verification step are planned.
+Steps 1 to 3 work today for statistics. Stories and the verification step are planned.
 
 1. **Ingestion:** 1,243 IPL match files (2008 to 2026, about 296,000 deliveries) are validated and loaded into PostgreSQL. Cricket rules such as legal balls, free hits and match phases are computed once at load time and tested.
-2. **Routing:** each question is classified as a statistic, a story, both, or out of scope.
+2. **Routing:** each question is classified as a statistic, a story or out of scope, in the same model call that writes the query. A question that needs both gets its statistics part answered for now.
 3. **Answering:** statistics go through a guarded text-to-SQL step (read-only access, SELECT only, time and row limits). The language model writes the query, and code fills in the players and prints the result. Stories will go through hybrid search with reranking.
 4. **Verification:** every number and name in the answer must appear in the evidence, otherwise the system retries or declines to answer.
 
@@ -85,6 +85,14 @@ You need Python 3.12, PostgreSQL 16 and a free API key from [Groq](https://conso
    python -m ask --model gemini "Who took the most wickets in 2024?"
    ```
 
+7. **Or start the web API** and open http://127.0.0.1:8000/docs to try it in the browser. It has no rate limit yet, so keep it on your own computer.
+
+   ```
+   python -m uvicorn api.app:app
+   ```
+
+   `POST /ask` takes `{"question": "How many runs did Pandya score in 2023?"}`. If a name is unclear, the reply has the status `needs_choice` and lists the options. Send the question again with the key of your choice: `{"question": "...", "choices": {"Pandya": "<key>"}}`.
+
 Run the tests with `python -m pytest`. They need the loaded database but no API key. Some check exact totals for the 1,243 matches, so they fail if you load newer data.
 
 Your question is sent to Groq or Google. Google may use free-tier prompts to improve its products, so leave personal details out.
@@ -98,7 +106,7 @@ Every significant design choice is recorded with its reasons and the alternative
 
 ## Tech stack
 
-Python, PostgreSQL, sqlglot, pytest, and language models through Groq (`openai/gpt-oss-120b`) and Google (`gemini-3.5-flash-lite`). Planned: FastAPI, LangGraph, pgvector, Redis and Docker.
+Python, PostgreSQL, FastAPI, sqlglot, pytest, and language models through Groq (`openai/gpt-oss-120b`) and Google (`gemini-3.5-flash-lite`). Planned: pgvector, Redis and Docker.
 
 ## Data
 

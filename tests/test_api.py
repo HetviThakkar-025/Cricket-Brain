@@ -1,0 +1,136 @@
+"""Tests for the web API with a fake model: no key and no quota needed.
+
+The SQL runs on the loaded database.
+"""
+
+import asyncio
+import json
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from api import app as api
+from ask.model import ModelFailed
+
+INNINGS_SQL = "SELECT count(*) AS innings FROM batting_innings WHERE batter_id = 'PLAYER_1'"
+
+
+@pytest.fixture(scope="module")
+def client():
+    # "with" runs the startup step that loads the names.
+    with TestClient(api.app) as test_client:
+        yield test_client
+
+
+def use_model(monkeypatch, sql="", typed=None, route="STAT", notes="", error=None):
+    """Make every question get this one reply, or this error. Returns the list of calls."""
+    names = []
+    if typed:
+        names = [{"placeholder": "PLAYER_1", "name_in_question": typed, "season": None}]
+    text = json.dumps({"route": route, "reason": "", "names": names, "sql": sql, "notes": notes})
+    calls = []
+
+    def fake_model(messages):
+        calls.append(messages)
+        if error:
+            raise error
+        return text, "fake"
+
+    monkeypatch.setattr(api, "make_asker", lambda: fake_model)
+    return calls
+
+
+def test_health(client):
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_answer_has_the_evidence(client, monkeypatch):
+    use_model(monkeypatch, INNINGS_SQL, "Kohli", notes="All seasons.")
+    response = client.post("/ask", json={"question": "How many innings for Kohli?"})
+    reply = response.json()
+    assert response.status_code == 200
+    assert reply["status"] == "answered"
+    assert reply["columns"] == ["innings"]
+    assert reply["rows"][0][0] > 200
+    assert "batting_innings" in reply["sql"]
+    assert reply["notes"] == ["'Kohli' was taken as V Kohli (other players share this name)", "All seasons."]
+    assert reply["data_source"] == "Cricsheet"
+
+
+def test_decimals_and_dates(client, monkeypatch):
+    use_model(monkeypatch, "SELECT round(5.25, 2) AS rate, match_date FROM matches WHERE match_id = 335982")
+    reply = client.post("/ask", json={"question": "First match?"}).json()
+    assert reply["rows"] == [[5.25, "2008-04-18"]]
+
+
+def test_whole_totals_have_no_decimal_point(client, monkeypatch):
+    use_model(monkeypatch, "SELECT sum(runs_total) AS runs FROM balls WHERE match_id = 335982")
+    response = client.post("/ask", json={"question": "Runs in the first match?"})
+    assert '"rows":[[304]]' in response.text
+
+
+def test_choice_round_trip(client, monkeypatch):
+    use_model(monkeypatch, INNINGS_SQL, "Pandya")
+    question = "How many innings for Pandya?"
+    first = client.post("/ask", json={"question": question}).json()
+    assert first["status"] == "needs_choice"
+    assert first["rows"] == []
+    options = first["unclear_names"][0]["options"]
+    assert [option["name"] for option in options] == ["HH Pandya", "KH Pandya"]
+    assert "Krunal Pandya" in options[1]["also_known_as"]
+
+    second = client.post("/ask", json={"question": question, "choices": {"Pandya": options[1]["key"]}}).json()
+    assert second["status"] == "answered"
+    assert second["notes"] == ["'Pandya' was taken as KH Pandya"]
+
+
+def test_story_question(client, monkeypatch):
+    use_model(monkeypatch, route="STORY")
+    response = client.post("/ask", json={"question": "Describe the 2019 final"})
+    assert response.status_code == 200
+    assert response.json()["status"] == "not_supported"
+
+
+@pytest.mark.parametrize("body", [
+    {},
+    {"question": "   "},
+    {"question": "x" * 301},
+    {"question": 5},
+    {"question": "ok", "choices": {str(number): "x" for number in range(6)}},
+    {"question": "ok", "choices": {"Pandya": "x" * 101}},
+])
+def test_bad_input_never_reaches_the_model(client, monkeypatch, body):
+    calls = use_model(monkeypatch)
+    assert client.post("/ask", json=body).status_code == 422
+    assert calls == []
+
+
+def test_longest_question_is_accepted(client, monkeypatch):
+    use_model(monkeypatch, route="STORY")
+    assert client.post("/ask", json={"question": "x" * 300}).status_code == 200
+
+
+@pytest.mark.parametrize("error", [
+    ModelFailed("groq refused the request: private detail"),
+    psycopg.OperationalError("private detail"),
+])
+def test_service_problem_hides_the_details(client, monkeypatch, error):
+    use_model(monkeypatch, error=error)
+    response = client.post("/ask", json={"question": "How many sixes?"})
+    assert response.status_code == 503
+    assert response.json()["status"] == "failed"
+    assert "private detail" not in response.text
+
+
+def test_missing_reader_password_stops_the_server(monkeypatch):
+    def no_settings(keys):
+        raise SystemExit("Missing database settings: READER_PASSWORD")
+    monkeypatch.setattr(api, "load_db_settings", no_settings)
+
+    async def start():
+        async with api.prepare(api.app):
+            pass
+
+    with pytest.raises(SystemExit, match="READER_PASSWORD"):
+        asyncio.run(start())
