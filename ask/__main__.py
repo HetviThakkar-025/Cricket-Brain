@@ -8,7 +8,7 @@ Usage:
 import argparse
 import sys
 
-from ask.answer import answer_question
+from ask.answer import NO_DATA, answer_question
 from ask.find_names import load_players, load_teams
 from ask.model import PROVIDERS, ModelFailed, make_asker
 from ingest.db import connect
@@ -53,17 +53,12 @@ def format_table(columns, rows):
                      for line in lines)
 
 
-def has_no_data(rows):
-    """True for no rows, and for the single empty row that sum() gives over nothing."""
-    return all(value is None for row in rows for value in row)
-
-
 def format_answer(answer):
     if answer.result is None:
         return answer.message
 
     parts = []
-    if has_no_data(answer.result.rows):
+    if answer.status == NO_DATA:
         parts.append("No matching data.")
     else:
         parts.append(format_table(answer.result.columns, answer.result.rows))

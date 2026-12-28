@@ -4,6 +4,12 @@ The model sees the view columns, the cricket definitions and the reply format.
 It never sees player ids or result rows.
 """
 
+# The kind of question, chosen by the model in the same reply as the SQL (D-009).
+STAT = "STAT"
+STORY = "STORY"
+OUT_OF_SCOPE = "OUT_OF_SCOPE"
+ROUTES = [STAT, STORY, OUT_OF_SCOPE]
+
 FIRST_SEASON = 2008
 LAST_SEASON = 2026
 
@@ -92,17 +98,25 @@ SQL:
 - Next to a rate or average, also select the totals it came from.
 - For "who has the most", order the result, put NULLs last and use LIMIT 5 unless the question gives a number.
 
-Set can_answer to false, with an empty sql and a short reason, when the question asks for a prediction or
-an opinion, is not about IPL statistics, or needs something the views do not hold (for example ball speed,
-shot type, player age, auction price, captains or maiden overs).
+Route:
+- STAT: the views can answer it with numbers, names, dates or results. "What happened to Kohli's average in
+  2020?" is STAT, because it asks for a statistic.
+- STORY: it asks how a match, an over or an innings unfolded, for example "Describe the last over of the
+  2019 final".
+- OUT_OF_SCOPE: it asks for a prediction or an opinion, is not about the IPL, or needs something the views
+  do not hold (for example ball speed, shot type, player age, auction price, captains or maiden overs).
+- If it asks for both a statistic and a story, use STAT, answer only the statistic and say in "notes" that
+  the story part is not supported yet.
+For STORY and OUT_OF_SCOPE leave sql and names empty and give a short reason. For STAT leave reason empty.
+
 If the question leaves something unclear, choose the simplest reading and say in "notes" what you chose, in
-one short sentence. Leave notes empty when there is no such choice and no minimum. Never put a statistic in notes or reason: you have not seen any results."""
+one short sentence. Leave notes empty when there is nothing to say there. Never put a statistic in notes or reason: you have not seen any results."""
 
 # Every field is required, because strict mode on Groq does not allow optional ones.
 REPLY_SCHEMA = {
     "type": "object",
     "properties": {
-        "can_answer": {"type": "boolean"},
+        "route": {"type": "string", "enum": ROUTES},
         "reason": {"type": "string"},
         "names": {
             "type": "array",
@@ -120,7 +134,7 @@ REPLY_SCHEMA = {
         "sql": {"type": "string"},
         "notes": {"type": "string"},
     },
-    "required": ["can_answer", "reason", "names", "sql", "notes"],
+    "required": ["route", "reason", "names", "sql", "notes"],
     "additionalProperties": False,
 }
 

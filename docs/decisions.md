@@ -13,6 +13,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-005](#d-005-use-cricsheet-ids-for-players-and-venues-generated-ids-for-franchises-and-one-alias-table) | Use Cricsheet ids for players and venues, generated ids for franchises, and one alias table | 2026-12-03 |
 | [D-006](#d-006-compute-row-only-rules-as-generated-columns-and-context-rules-in-python) | Compute row-only rules as generated columns and context rules in Python | 2026-12-15 |
 | [D-007](#d-007-load-each-match-file-as-one-replaceable-unit-with-blocking-checks-and-seeded-reference-data) | Load each match file as one replaceable unit, with blocking checks and seeded reference data | 2026-12-22 |
+| [D-009](#d-009-route-each-question-inside-the-one-model-call-and-run-the-flow-in-plain-python) | Route each question inside the one model call and run the flow in plain Python | 2026-12-28 |
 | [D-010](#d-010-answer-stat-questions-with-checked-sql-over-a-small-set-of-views) | Answer stat questions with checked SQL over a small set of views | 2026-12-23 |
 | [D-016](#d-016-resolve-names-in-ordered-steps-and-ask-when-the-match-is-unclear) | Resolve names in ordered steps and ask when the match is unclear | 2026-12-27 |
 | [D-017](#d-017-write-each-query-with-one-model-call-and-let-code-fill-in-names-and-print-the-answer) | Write each query with one model call and let code fill in names and print the answer | 2026-12-27 |
@@ -168,6 +169,28 @@ Corrections are picked up by rerunning the loader, and a crash leaves no half-lo
 ### Alternatives considered
 
 Rebuilding the whole database on every run was rejected because one new match would reload about 296,000 rows and leave the data unavailable during the load. Upserting individual rows was rejected because a correction that shifts row positions would leave stale rows behind. Making every check block was rejected because real but unusual matches, such as rain-shortened overs, would fail to load, and making every check a warning was rejected because broken data would enter silently. Dropping `review` and `replacements` was rejected because adding them later would mean reading every file again, and modelling them now was rejected as work no question needs yet. Loading all 18,997 people from the Cricsheet register was rejected because most never played in the IPL. Scraping Cricinfo for full names was rejected on terms-of-use grounds, and a hand-written name list was rejected as manual work that misses most players. Running the database in Docker from the start was rejected because of the memory cost on my laptop.
+
+---
+
+## D-009: Route each question inside the one model call and run the flow in plain Python
+
+**Date:** 2026-12-28
+
+### Context
+
+The command line version treats every question as a statistics question and only knows whether the data can answer it. A question about the story of a match and a request for a prediction are refused in the same way, although I plan to support the first and never the second. The project is also moving behind a web API, which changes two things. A web request cannot stop and wait for the user to choose between two players, and this happens often with common surnames: in my data Pandya matches 2 players and Sharma matches 21. A visitor also should not wait more than a minute, but two slow model services, a retry and two slow queries could add up to about 70 seconds. Model calls remain scarce, because Groq lists 100 requests a day for the model I use.
+
+### Decision
+
+The model returns a route with its SQL in the same call: statistics, story or out of scope. Story questions are told that they are not supported yet. A question that needs both gets its statistics part answered, with a note about what is missing. The flow stays in plain Python, as one loop with one corrected retry, and no retry starts more than 25 seconds after the question arrived. When a name is unclear, the reply lists the matching players or teams, and the client sends the question again with the choice. The server keeps nothing between the two requests and checks that the choice is one of the real options. Every reply has exactly one status: `answered`, `no_data`, `needs_choice`, `not_supported`, `out_of_scope` or `failed`.
+
+### Consequences
+
+Routing costs no extra call, but one prompt now does two jobs, so the evaluation has to score the route separately from the SQL. An unclear name costs a second model call, and the model may write slightly different SQL the second time. In return, a server restart loses nothing and more servers can be added without shared storage. The longest wait should fall to about 50 seconds, which I have estimated from the time limits and not measured. Some questions that a late retry would have fixed will now fail. Statistics answers need no separate check of their numbers, because code prints them directly from the query result. That check becomes necessary when a model starts writing sentences from match stories.
+
+### Alternatives considered
+
+A separate routing call was rejected because it could double the use of a small daily quota. Keyword rules were rejected because wording misleads them: "what happened to Kohli's average in 2020" sounds like a story but asks for a statistic. LangGraph was my original plan, but it would add a dependency and a rewrite for a flow with one branch and one retry. I will consider it again when retrieval and combined questions add real branches. Keeping the paused question on the server was rejected because a restart would lose it. Sending the SQL to the browser and back was rejected because a visitor could replace it with their own.
 
 ---
 
