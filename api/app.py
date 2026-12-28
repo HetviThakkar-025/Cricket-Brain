@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
+from api.cache import AnswerCache
 from ask.__main__ import load_names
 from ask.answer import FAILED, answer_question, choose_from, option_key
 from ask.model import ModelFailed, make_asker
@@ -26,6 +27,9 @@ WEB_FOLDER = PROJECT_ROOT / "web"
 
 MAX_QUESTION_LENGTH = 300
 MAX_CHOICES = 5
+MAX_CACHED_ANSWERS = 500
+
+cache = AnswerCache(MAX_CACHED_ANSWERS)
 
 logger = logging.getLogger("uvicorn.error")  # uvicorn already prints this one
 
@@ -134,6 +138,16 @@ def health():
 # in separate threads so that other requests are not held up.
 @app.post("/ask")
 def ask(body: AskRequest, request: Request) -> AskReply:
+    saved_reply = cache.get(body.question, body.choices)
+    if saved_reply is not None:
+        return saved_reply
+
     state = request.app.state
     answer = answer_question(body.question, make_asker(), state.players, state.teams, choose_from(body.choices))
-    return build_reply(answer)
+    reply = build_reply(answer)
+    if answer.status == FAILED:
+        # Not saved: another try may work. The visitor sees a plain message, the log has the cause.
+        logger.warning("No answer: %s", answer.problem or answer.message)
+    else:
+        cache.save(body.question, body.choices, reply)
+    return reply

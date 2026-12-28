@@ -11,7 +11,7 @@ Try it from the command line:
 import sys
 from dataclasses import dataclass
 
-from ingest.db import connect
+from ingest.db import connect_for_names
 
 FOUND = "found"
 ASK = "ask"
@@ -177,11 +177,8 @@ def main():
         raise SystemExit("Usage: python -m ask.find_names player NAME | team NAME [SEASON]")
     kind, words = sys.argv[1], sys.argv[2:]
 
-    # The reader user cannot see the aliases table. This SQL is ours, not the
-    # model's, so the main user is fine, and read_only still blocks any change.
-    connection = connect()
+    connection = connect_for_names()
     try:
-        connection.read_only = True
         if kind == "player":
             result = find_player(" ".join(words), load_players(connection))
         else:

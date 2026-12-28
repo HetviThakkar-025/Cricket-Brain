@@ -1,4 +1,4 @@
-"""Create the views, the functions and the read-only user from D-010.
+"""Create the views, the functions and the two read-only users (D-010, D-014).
 
 Safe to run again at any time: it rebuilds the views and touches no data.
 
@@ -10,17 +10,20 @@ import os
 
 from psycopg import sql
 
-from ingest.db import READER, connect
+from ingest.db import NAMES_READER, READER, connect
 from ingest.settings import ENV_FILE, PROJECT_ROOT, parse_env_text
 
 VIEWS_FILE = PROJECT_ROOT / "db" / "views.sql"
 
+# What the name lookup reads. match_players gives the number of matches per player.
+NAME_TABLES = "players, aliases, match_players, franchises"
 
-def create_reader_if_missing(cursor):
-    cursor.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (READER,))
+
+def create_user_if_missing(cursor, user):
+    cursor.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (user,))
     if cursor.fetchone() is None:
         # With no password set, Postgres refuses every login as this user.
-        cursor.execute(f"CREATE ROLE {READER} LOGIN")
+        cursor.execute(f"CREATE ROLE {user} LOGIN")
 
 
 def limit_reader(cursor):
@@ -37,32 +40,42 @@ def limit_reader(cursor):
     cursor.execute(f"ALTER ROLE {READER} SET max_parallel_workers_per_gather = 0")
 
 
-def read_reader_password():
+def limit_names_reader(cursor):
+    """Let the names user read the name tables and nothing else of ours."""
+    cursor.execute(f"GRANT SELECT ON {NAME_TABLES} TO {NAMES_READER}")
+    cursor.execute(f"ALTER ROLE {NAMES_READER} SET default_transaction_read_only = on")
+
+
+def read_password(key):
     """The password from the environment or .env, or None if it is not set yet."""
     file_values = {}
     if ENV_FILE.exists():
         file_values = parse_env_text(ENV_FILE.read_text(encoding="utf-8"))
-    return os.environ.get("READER_PASSWORD") or file_values.get("READER_PASSWORD")
+    return os.environ.get(key) or file_values.get(key)
 
 
-def set_reader_password(cursor, password):
+def set_password(cursor, user, password):
     # ALTER ROLE does not accept parameters, so psycopg quotes the value safely.
-    cursor.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(READER), sql.Literal(password)))
+    cursor.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(user), sql.Literal(password)))
 
 
 def main():
-    password = read_reader_password()
+    passwords = {READER: read_password("READER_PASSWORD"), NAMES_READER: read_password("NAMES_PASSWORD")}
     with connect() as connection:
         with connection.cursor() as cursor:
             cursor.execute(VIEWS_FILE.read_text(encoding="utf-8"))
-            create_reader_if_missing(cursor)
+            for user in passwords:
+                create_user_if_missing(cursor, user)
             limit_reader(cursor)
-            if password:
-                set_reader_password(cursor, password)
+            limit_names_reader(cursor)
+            for user, password in passwords.items():
+                if password:
+                    set_password(cursor, user, password)
 
-    print(f"Created the stats views and functions, readable by {READER}.")
-    if not password:
-        print(f"{READER} cannot log in yet: add READER_PASSWORD to .env and run this again.")
+    print(f"Created the stats views and functions, readable by {READER}. {NAMES_READER} can read the name tables.")
+    for user, password in passwords.items():
+        if not password:
+            print(f"No password found for {user}: set READER_PASSWORD and NAMES_PASSWORD in .env and run this again.")
 
 
 if __name__ == "__main__":

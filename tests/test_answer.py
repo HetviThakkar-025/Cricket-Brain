@@ -171,6 +171,9 @@ def test_gives_up_after_the_retry(names):
     assert answer.result is None
     assert answer.status == FAILED
     assert "could not answer" in answer.message
+    assert "JSON" not in answer.message
+    assert "not valid JSON" in answer.problem
+    assert "not valid JSON" in format_answer(answer)  # the command line still shows the cause
     assert len(model.calls) == 2
 
 

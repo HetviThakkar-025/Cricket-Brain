@@ -2,9 +2,10 @@
 
 import psycopg
 
-from ingest.settings import READER_KEYS, load_db_settings
+from ingest.settings import NAMES_KEYS, READER_KEYS, load_db_settings
 
 READER = "cricket_reader"
+NAMES_READER = "cricket_names"
 
 
 def connect():
@@ -31,4 +32,20 @@ def connect_as_reader():
         dbname=settings["PGDATABASE"],
         user=READER,
         password=settings["READER_PASSWORD"],
+    )
+
+
+def connect_for_names():
+    """Return a connection for looking up player and team names (D-014).
+
+    It logs in as the user that can only read the name tables, so the public
+    server does not need the main login.
+    """
+    settings = load_db_settings(NAMES_KEYS)
+    return psycopg.connect(
+        host=settings["PGHOST"],
+        port=settings["PGPORT"],
+        dbname=settings["PGDATABASE"],
+        user=NAMES_READER,
+        password=settings["NAMES_PASSWORD"],
     )

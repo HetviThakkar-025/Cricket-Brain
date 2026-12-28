@@ -1,4 +1,4 @@
-"""Tests for the views, functions and read-only user (D-010), on the loaded database.
+"""Tests for the views, functions and read-only users (D-010, D-014), on the loaded database.
 
 Run after `python -m ingest.apply_views`. Nothing here needs the reader's password:
 SET ROLE lets the admin user act with the reader's permissions.
@@ -7,7 +7,7 @@ SET ROLE lets the admin user act with the reader's permissions.
 import psycopg
 import pytest
 
-from ingest.db import READER, connect
+from ingest.db import NAMES_READER, READER, connect, connect_for_names
 
 FIRST_MATCH = 335982
 
@@ -189,3 +189,44 @@ def test_reader_login_defaults(connection):
     assert "statement_timeout=5s" in settings
     assert "temp_file_limit=256MB" in settings
     assert "max_parallel_workers_per_gather=0" in settings
+
+
+# --- The user for name lookups ----------------------------------------------------
+
+@pytest.fixture
+def names_reader():
+    """A connection acting as the names user, not read-only, so permissions are tested alone."""
+    connection = connect()
+    connection.execute(f"SET ROLE {NAMES_READER}")
+    connection.commit()
+    yield connection
+    connection.rollback()
+    connection.close()
+
+
+@pytest.mark.parametrize("table", ["players", "aliases", "match_players", "franchises"])
+def test_names_reader_can_read_the_name_tables(names_reader, table):
+    assert names_reader.execute(f"SELECT * FROM public.{table} LIMIT 1").fetchone() is not None
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT * FROM public.deliveries",
+    "SELECT raw FROM public.source_files",
+    "SELECT * FROM stats.balls",
+    "UPDATE public.players SET name = 'x'",
+    "DELETE FROM public.aliases",
+    "CREATE TABLE public.mine (x int)",
+    "SELECT * FROM pg_authid",
+])
+def test_names_reader_is_refused_everything_else(names_reader, sql):
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        names_reader.execute(sql)
+
+
+def test_name_lookup_uses_its_own_login():
+    connection = connect_for_names()
+    try:
+        assert fetch_row(connection, "SELECT current_user") == (NAMES_READER,)
+        assert fetch_row(connection, "SHOW default_transaction_read_only") == ("on",)
+    finally:
+        connection.close()

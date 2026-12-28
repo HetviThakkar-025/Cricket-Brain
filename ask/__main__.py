@@ -11,16 +11,14 @@ import sys
 from ask.answer import NO_DATA, answer_question
 from ask.find_names import load_players, load_teams
 from ask.model import PROVIDERS, ModelFailed, make_asker
-from ingest.db import connect
+from ingest.db import connect_for_names
 
 MAX_OPTIONS = 10
 
 
 def load_names():
-    # Our own fixed SQL, so the main user is fine; read_only still blocks changes.
-    connection = connect()
+    connection = connect_for_names()
     try:
-        connection.read_only = True
         return load_players(connection), load_teams(connection)
     finally:
         connection.close()
@@ -55,6 +53,8 @@ def format_table(columns, rows):
 
 def format_answer(answer):
     if answer.result is None:
+        if answer.problem:
+            return f"{answer.message}\nThe last problem was: {answer.problem}"
         return answer.message
 
     parts = []

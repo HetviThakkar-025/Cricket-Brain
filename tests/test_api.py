@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api import app as api
+from api.cache import AnswerCache
 from ask.model import ModelFailed
 
 INNINGS_SQL = "SELECT count(*) AS innings FROM batting_innings WHERE batter_id = 'PLAYER_1'"
@@ -22,6 +23,11 @@ def client():
     # "with" runs the startup step that loads the names.
     with TestClient(api.app) as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def empty_cache(monkeypatch):
+    monkeypatch.setattr(api, "cache", AnswerCache(10))
 
 
 def use_model(monkeypatch, sql="", typed=None, route="STAT", notes="", error=None):
@@ -103,6 +109,23 @@ def test_choice_round_trip(client, monkeypatch):
     second = client.post("/ask", json={"question": question, "choices": {"Pandya": options[1]["key"]}}).json()
     assert second["status"] == "answered"
     assert second["notes"] == ["'Pandya' was taken as KH Pandya"]
+
+
+def test_repeated_question_needs_no_model(client, monkeypatch):
+    calls = use_model(monkeypatch, INNINGS_SQL, "Kohli")
+    first = client.post("/ask", json={"question": "How many innings for Kohli?"}).json()
+    second = client.post("/ask", json={"question": "how many innings for  kohli?"}).json()
+    assert len(calls) == 1
+    assert second == first
+
+
+def test_failed_answer_is_not_saved_and_hides_the_cause(client, monkeypatch):
+    calls = use_model(monkeypatch, "DELETE FROM balls")
+    for _ in range(2):
+        response = client.post("/ask", json={"question": "Delete everything"})
+        assert response.json()["status"] == "failed"
+        assert "SELECT" not in response.text
+    assert len(calls) == 4  # two tries each time
 
 
 def test_story_question(client, monkeypatch):

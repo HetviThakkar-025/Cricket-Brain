@@ -65,7 +65,7 @@ You need Python 3.12, PostgreSQL 16 and a free API key from [Groq](https://conso
 
 3. **Create an empty PostgreSQL database** called `cricket_brain`.
 
-4. **Add your settings:** copy `.env.example` to `.env` and fill in the database password, the API keys and a new password of your choice for `READER_PASSWORD`. Git ignores `.env`.
+4. **Add your settings:** copy `.env.example` to `.env` and fill in the database password, the API keys and new passwords of your choice for `READER_PASSWORD` and `NAMES_PASSWORD`. Git ignores `.env`.
 
 5. **Load the database.** The match files take about a minute.
 

@@ -41,11 +41,12 @@ class UnclearName:
 class Answer:
     status: str
     result: object = None    # the QueryResult, or None when there is no answer
-    message: str = ""        # why there is no answer
+    message: str = ""        # why there is no answer, in words for the user
     name_notes: list = field(default_factory=list)  # which player or team each name was taken as
     model_notes: str = ""    # how the model read an unclear question
     model_name: str = ""
     attempts: int = 0
+    problem: str = ""        # the technical cause when both tries failed, for us and not for visitors
     unclear_names: list = field(default_factory=list)  # filled when the status is NEEDS_CHOICE
 
 
@@ -215,5 +216,5 @@ def answer_question(question, ask_model, players, teams, choose, clock=time.mono
         if clock() - started > LATEST_RETRY_SECONDS:
             break
 
-    return Answer(FAILED, message=f"I could not answer this. The last problem was: {last_error}",
-                  model_name=model_name, attempts=attempt)
+    return Answer(FAILED, message="I could not answer this. Try other words, or a simpler question.",
+                  model_name=model_name, attempts=attempt, problem=last_error)
