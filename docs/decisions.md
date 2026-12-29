@@ -16,6 +16,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-008](#d-008-build-the-story-text-from-ball-data-and-wikipedia-finals-pages) | Build the story text from ball data and Wikipedia finals pages | 2026-12-29 |
 | [D-009](#d-009-route-each-question-inside-the-one-model-call-and-run-the-flow-in-plain-python) | Route each question inside the one model call and run the flow in plain Python | 2026-12-28 |
 | [D-010](#d-010-answer-stat-questions-with-checked-sql-over-a-small-set-of-views) | Answer stat questions with checked SQL over a small set of views | 2026-12-23 |
+| [D-011](#d-011-find-story-text-with-hybrid-search-reranking-and-a-corrective-check) | Find story text with hybrid search, reranking and a corrective check | 2026-12-29 |
 | [D-013](#d-013-stay-on-free-model-plans-with-a-small-answer-cache) | Stay on free model plans with a small answer cache | 2026-12-28 |
 | [D-014](#d-014-host-the-api-on-render-and-the-database-on-neon) | Host the API on Render and the database on Neon | 2026-12-28 |
 | [D-015](#d-015-serve-one-hand-written-web-page-from-the-api) | Serve one hand-written web page from the API | 2026-12-28 |
@@ -240,6 +241,28 @@ The database blocks harmful queries even if the checking code has a bug, and mos
 ### Alternatives considered
 
 Showing the model the raw tables was rejected because of the joins and filters it would have to remember every time. Offering only finished statistics was rejected because they cannot answer questions with filters such as phase or venue. Describing the formulas in the prompt was rejected because the model could apply them wrongly. Relying on a read-only transaction as the existing user was rejected because of the access I found in testing. Searching the SQL text for forbidden words was rejected because it is easy to evade and can block harmless queries. Relying only on the restricted database user was rejected because Postgres system tables would stay readable. Unlimited retries were rejected because of the language model's free-tier limits, and retrying empty results was rejected because no matches can be the correct answer.
+
+---
+
+## D-011: Find story text with hybrid search, reranking and a corrective check
+
+**Date:** 2026-12-29
+
+### Context
+
+Story answers must come only from text I can show. Names such as Malinga need an exact match, while a question about a collapse needs a match by meaning. A search can also return the wrong text, and the model would then write a confident wrong answer.
+
+### Decision
+
+Each piece of text gets an embedding from Google's `gemini-embedding-2`, stored in PostgreSQL with pgvector. Keyword search and search by meaning both run, and their results are merged by rank. A small local model then reranks about 20 pieces and keeps the best 5. A corrective check grades them before any answer is written. If they are poor, the search is corrected once, and if that fails the system says it cannot answer. Every number and name in the answer must appear in the text used. Code does these checks where it can, and the model grades only unclear cases. LangGraph runs this story flow, which changes D-009 for stories only. Statistics keep their plain Python loop.
+
+### Consequences
+
+The flow can recover from a poor search, and wrong numbers or names are caught. A wrong claim without a number or name can still pass, so the evaluation must measure this. LangGraph and the reranker make the app larger and may slow the first visit. The reranker therefore has a switch, and it stays on the public site only if it fits the free hosting and improves the results. Google's free plan uses the text I send to improve its products.
+
+### Alternatives considered
+
+Search by meaning alone was rejected because it can miss exact names. Full Self-RAG was rejected because it needs a specially trained model. A web search fallback was rejected because answers must come from sources I hold. Plain Python was a close alternative to LangGraph, but this flow has a branch and a loop. Reranking with the main model was rejected because it would use too much of my free quota.
 
 ---
 
