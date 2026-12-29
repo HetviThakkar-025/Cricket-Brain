@@ -14,8 +14,12 @@ def stories_are_on():
     return True
 
 
-def make_story_teller(players, only_model=None):
-    """Return the tell_story function that answer_question needs."""
+def make_story_teller(players, only_model=None, connect=None, on_search_problem=None):
+    """Return the tell_story function that answer_question needs.
+
+    The evaluation passes the last two: connect opens another database, and
+    on_search_problem(problem) is called when only the keyword search worked.
+    """
     surnames = {player.name.split()[-1] for player in players}
 
     def ask_writer(messages, schema):
@@ -28,13 +32,16 @@ def make_story_teller(players, only_model=None):
         from stories.flow import answer_story
         from stories.search import search_stories
 
-        connection = connect_for_stories()
+        connection = (connect or connect_for_stories)()
         try:
             # Without this, one transaction would stay open while the model writes.
             connection.autocommit = True
 
             def search(question, match_ids, limit):
-                return search_stories(connection, question, limit, match_ids=match_ids)[0]
+                chunks, problem = search_stories(connection, question, limit, match_ids=match_ids)
+                if problem and on_search_problem:
+                    on_search_problem(problem)
+                return chunks
 
             return answer_story(question, match_ids, search, ask_writer, surnames)
         finally:
