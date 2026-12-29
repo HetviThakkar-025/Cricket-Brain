@@ -21,6 +21,7 @@ class Chunk:
     text: str
     innings_no: int | None = None
     phase: str | None = None
+    player_ids: list = field(default_factory=list)  # everyone who took part
 
 
 @dataclass
@@ -129,6 +130,17 @@ def split_into_overs(balls):
     return overs
 
 
+def players_in(balls):
+    """The ids of everyone who batted, bowled, got out or helped with a wicket."""
+    ids = set()
+    for ball in balls:
+        ids.update([ball["batter_id"], ball["non_striker_id"], ball["bowler_id"]])
+        for wicket in ball["wickets"]:
+            ids.add(wicket["player_out_id"])
+            ids.update(fielder["fielder_id"] for fielder in wicket["fielders"])
+    return sorted(ids)
+
+
 def batting_figures(balls):
     """{batter id: [name, runs, balls faced]}. Ids, because two players can share a name."""
     figures = {}
@@ -231,7 +243,9 @@ def write_over(match, innings, over, is_last_over):
     wickets = over.wickets_after - over.wickets_before
     # An injury can make two bowlers share an over; dict.fromkeys keeps the order.
     bowlers = join_names(list(dict.fromkeys(ball["bowler"] for ball in over.balls)))
-    line = f"Over {over.number}, bowled by {bowlers}: {count_text(runs, 'run')}"
+    # "Last over" is what people ask for, so the words must be in the text.
+    name = f"Over {over.number} (last over)" if is_last_over else f"Over {over.number}"
+    line = f"{name}, bowled by {bowlers}: {count_text(runs, 'run')}"
     if wickets:
         line += f" and {count_text(wickets, 'wicket')}"
     line += "."
@@ -285,7 +299,8 @@ def write_phase(match, innings, overs, last_over):
             lines.append(sentence)
     for over in overs:
         lines.append(write_over(match, innings, over, is_last_over=over is last_over))
-    return Chunk(match["match_id"], "phase", title, "\n".join(lines), innings["innings_no"], phase)
+    return Chunk(match["match_id"], "phase", title, "\n".join(lines), innings["innings_no"], phase,
+                 players_in(balls))
 
 
 def write_match_summary(match, innings_list):
@@ -309,7 +324,8 @@ def write_match_summary(match, innings_list):
         lines.append(line)
     if match["player_of_match"]:
         lines.append(f"Player of the match: {match['player_of_match']}.")
-    return Chunk(match["match_id"], "match summary", f"{match_title(match)}: match summary", "\n".join(lines))
+    return Chunk(match["match_id"], "match summary", f"{match_title(match)}: match summary", "\n".join(lines),
+                 player_ids=match["player_ids"])
 
 
 def write_chunks(match, innings_list):

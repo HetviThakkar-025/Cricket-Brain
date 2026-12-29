@@ -35,6 +35,8 @@ OUR_TABLES = [
 def drop_our_tables(cursor):
     # The views read these tables, so they have to go first.
     cursor.execute("DROP SCHEMA IF EXISTS stats CASCADE")
+    # The story text points to matches. Like the views it can be made again, so it is not in OUR_TABLES.
+    cursor.execute("DROP TABLE IF EXISTS story_chunks")
     for table in OUR_TABLES:
         cursor.execute(f"DROP TABLE IF EXISTS {table}")
 
@@ -48,7 +50,7 @@ def main():
         with connection.cursor() as cursor:
             if reset:
                 drop_our_tables(cursor)
-                print("Dropped existing tables and views. After loading, run ingest.apply_views again.")
+                print("Dropped existing tables and views. After loading, run ingest.apply_views and stories.load again.")
             cursor.execute(schema_sql)
     print(f"Created {len(OUR_TABLES)} tables from {SCHEMA_FILE.name}.")
 

@@ -159,7 +159,7 @@ def test_final_2019(connection):
     assert "Mumbai Indians won by 1 run." in chunks[0].text
     last_over = chunks[-1].text.splitlines()[-1]
     assert last_over == (
-        "Over 20, bowled by SL Malinga: 7 runs and 2 wickets. Ball by ball: SR Watson 1; RA Jadeja 1; "
+        "Over 20 (last over), bowled by SL Malinga: 7 runs and 2 wickets. Ball by ball: SR Watson 1; RA Jadeja 1; "
         "SR Watson 2; SR Watson 1 (SR Watson run out); SN Thakur 2; SN Thakur no run (SN Thakur lbw). Score 148/7.")
 
 
