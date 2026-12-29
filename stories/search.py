@@ -13,6 +13,7 @@ from psycopg.rows import dict_row
 from ingest.db import connect
 from stories.embed import MODEL, EmbeddingFailed, embed_texts
 from stories.embed_chunks import to_vector_text
+from stories.rerank import rerank
 
 # How many results each kind of search gives to the merge.
 CANDIDATES = 20
@@ -23,6 +24,7 @@ FILTERS = """
       (%(season)s::integer IS NULL OR s.season = %(season)s)
   AND (%(stage)s::text IS NULL OR s.stage = %(stage)s)
   AND (%(phase)s::text IS NULL OR s.phase = %(phase)s)
+  AND (%(match_ids)s::integer[] IS NULL OR s.match_id = ANY(%(match_ids)s))
   AND (%(team)s::text IS NULL OR %(team)s = ANY(s.franchises))
 """
 
@@ -52,7 +54,8 @@ LIMIT %(limit)s
 
 def make_values(labels, limit):
     """Every filter needs a value; None switches it off."""
-    values = {"season": None, "stage": None, "phase": None, "team": None, "limit": limit}
+    values = {"season": None, "stage": None, "phase": None, "team": None, "match_ids": None,
+              "limit": limit}
     unknown = set(labels) - set(values)
     if unknown:
         raise ValueError(f"Unknown labels: {', '.join(sorted(unknown))}")
@@ -89,8 +92,11 @@ def has_embeddings(connection):
     return connection.execute("SELECT to_regclass('story_embeddings') IS NOT NULL").fetchone()[0]
 
 
-def search_stories(connection, question, limit=5, embed=embed_texts, **labels):
-    """Both searches merged. Returns (chunks, problem): with a problem, only keywords were used."""
+def search_stories(connection, question, limit=5, embed=embed_texts, rerank=None, **labels):
+    """Both searches merged. Returns (chunks, problem): with a problem, only keywords were used.
+
+    rerank is off by default; pass stories.rerank.rerank to use it.
+    """
     keyword_results = search_keywords(connection, question, **labels)
     if not has_embeddings(connection):
         return keyword_results[:limit], "This database has no embeddings."
@@ -99,7 +105,10 @@ def search_stories(connection, question, limit=5, embed=embed_texts, **labels):
     except EmbeddingFailed as error:
         return keyword_results[:limit], str(error)
     meaning_results = search_meaning(connection, embedding, **labels)
-    return merge_by_rank([keyword_results, meaning_results], limit), None
+    if rerank is None:
+        return merge_by_rank([keyword_results, meaning_results], limit), None
+    merged = merge_by_rank([keyword_results, meaning_results], CANDIDATES)
+    return rerank(question, merged)[:limit], None
 
 
 def main():
@@ -110,6 +119,7 @@ def main():
     parser.add_argument("--stage", help="for example Final or Eliminator")
     parser.add_argument("--phase", choices=["powerplay", "middle", "death", "super over"])
     parser.add_argument("--team", help="the team's current full name")
+    parser.add_argument("--rerank", action="store_true", help="reorder the results with a second model")
     options = parser.parse_args()
     labels = {name: getattr(options, name) for name in ("season", "stage", "phase", "team")}
 
@@ -121,7 +131,8 @@ def main():
         elif options.by == "meaning":
             found = search_meaning(connection, embed_texts([options.question])[0], 5, **labels)
         else:
-            found, problem = search_stories(connection, options.question, **labels)
+            found, problem = search_stories(connection, options.question,
+                                            rerank=rerank if options.rerank else None, **labels)
     if problem:
         print(f"Keywords only: {problem}")
     if not found:

@@ -38,6 +38,21 @@ def parse_env_text(text):
     return values
 
 
+def read_secret(name):
+    """An API key from the environment, the chosen settings file or .env, or None.
+
+    .env comes last because a file such as .env.neon-dev holds only database settings.
+    """
+    if os.environ.get(name):
+        return os.environ[name]
+    for path in (ENV_FILE, PROJECT_ROOT / ".env"):
+        if path.exists():
+            value = parse_env_text(path.read_text(encoding="utf-8")).get(name)
+            if value:
+                return value
+    return None
+
+
 def load_db_settings(required_keys=REQUIRED_KEYS):
     """Return the connection settings, or stop with a clear message.
 

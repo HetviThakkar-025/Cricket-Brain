@@ -1,0 +1,57 @@
+"""Check that every number and name in an answer is in the text it came from (D-011).
+
+This catches an invented score or player. It cannot catch a wrong claim made
+only of right words, such as naming the wrong one of two bowlers.
+"""
+
+import re
+
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+WORD = re.compile(r"[^\W\d_][\w'’-]*")
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+# "one" is left out, because it is also an ordinary word: "one of the bowlers".
+NUMBER_WORDS = {word: str(number) for number, word in enumerate(
+    "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+    " seventeen eighteen nineteen twenty".split(), start=2)}
+
+
+def words_in(text):
+    """The words of a text, without 's at the end."""
+    return [re.sub(r"['’]s?$", "", word) for word in WORD.findall(text)]
+
+
+def find_unsupported_numbers(answer, source):
+    known = set(NUMBER.findall(source))
+    # The text writes boundaries as words: "hit a six", "2 fours".
+    source_words = {word.lower() for word in words_in(source)}
+    missing = [number for number in NUMBER.findall(answer) if number not in known]
+    for word in words_in(answer):
+        digits = NUMBER_WORDS.get(word.lower())
+        if digits and digits not in known and word.lower() not in source_words:
+            missing.append(word)
+    return missing
+
+
+def find_unsupported_names(answer, question, source, surnames):
+    """Words with a capital letter that neither the text nor the question has.
+
+    The first word of a sentence always has a capital, so there only a known
+    surname counts as a name.
+    """
+    known = {word.lower() for word in words_in(source) + words_in(question)}
+    missing = []
+    for sentence in SENTENCE_END.split(answer):
+        for position, word in enumerate(words_in(sentence)):
+            if not word[:1].isupper() or word.lower() in known:
+                continue
+            if position > 0 or word in surnames:
+                missing.append(word)
+    return missing
+
+
+def find_unsupported(answer, question, source, surnames):
+    """Everything in the answer that has no support, without repeats."""
+    missing = find_unsupported_numbers(answer, source)
+    missing += find_unsupported_names(answer, question, source, surnames)
+    return list(dict.fromkeys(missing))

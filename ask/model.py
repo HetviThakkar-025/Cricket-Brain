@@ -4,14 +4,13 @@ Both offer an address that understands the openai package, so one function
 serves both. The keys are read from .env and never printed.
 """
 
-import os
 import time
 from dataclasses import dataclass, field
 
 import openai
 
 from ask.prompt import REPLY_SCHEMA
-from ingest.settings import ENV_FILE, parse_env_text
+from ingest.settings import read_secret
 
 # An overloaded service can hang. This is how long the user waits before the next one is tried.
 TIMEOUT_SECONDS = 20
@@ -50,15 +49,7 @@ PROVIDERS = [
 TEMPORARY_ERRORS = (openai.RateLimitError, openai.APIConnectionError, openai.InternalServerError)
 
 
-def read_key(key_name):
-    """The key from the environment or .env, or None."""
-    file_values = {}
-    if ENV_FILE.exists():
-        file_values = parse_env_text(ENV_FILE.read_text(encoding="utf-8"))
-    return os.environ.get(key_name) or file_values.get(key_name)
-
-
-def call_provider(provider, key, messages):
+def call_provider(provider, key, messages, schema):
     """Return the text of one reply."""
     # max_retries=0: the package would otherwise repeat calls and use up the free limit.
     client = openai.OpenAI(api_key=key, base_url=provider.base_url, timeout=TIMEOUT_SECONDS, max_retries=0)
@@ -69,7 +60,7 @@ def call_provider(provider, key, messages):
         reasoning_effort="medium",
         response_format={
             "type": "json_schema",
-            "json_schema": {"name": "sql_reply", "strict": True, "schema": REPLY_SCHEMA},
+            "json_schema": {"name": "reply", "strict": True, "schema": schema},
         },
         **provider.extra,
     )
@@ -87,21 +78,22 @@ def seconds_to_wait(error):
     return None
 
 
-def call_with_short_wait(provider, key, messages):
+def call_with_short_wait(provider, key, messages, schema):
     """Like call_provider, but after a rate limit that ends soon it waits and tries once more."""
     try:
-        return call_provider(provider, key, messages)
+        return call_provider(provider, key, messages, schema)
     except openai.RateLimitError as error:
         seconds = seconds_to_wait(error)
         if seconds is None:
             raise
     time.sleep(seconds)
-    return call_provider(provider, key, messages)
+    return call_provider(provider, key, messages, schema)
 
 
-def ask_model(messages, only=None):
+def ask_model(messages, only=None, schema=REPLY_SCHEMA):
     """Return (reply text, provider name) from the first provider that answers.
 
+    schema is the format the reply must have.
     `only` names one provider, for comparing the two. A temporary error moves on
     to the next provider. Any other error, such as a wrong key, stops here so
     that it is noticed instead of hidden by the backup.
@@ -110,12 +102,12 @@ def ask_model(messages, only=None):
     for provider in PROVIDERS:
         if only and provider.name != only:
             continue
-        key = read_key(provider.key_name)
+        key = read_secret(provider.key_name)
         if not key:
             problems.append(f"{provider.name}: {provider.key_name} is not set")
             continue
         try:
-            return call_with_short_wait(provider, key, messages), provider.name
+            return call_with_short_wait(provider, key, messages, schema), provider.name
         except TEMPORARY_ERRORS as error:
             problems.append(f"{provider.name}: {type(error).__name__}")
         except openai.OpenAIError as error:
@@ -132,9 +124,9 @@ def make_asker(only=None):
     """
     provider_name = only
 
-    def ask(messages):
+    def ask(messages, schema=REPLY_SCHEMA):
         nonlocal provider_name
-        text, provider_name = ask_model(messages, provider_name)
+        text, provider_name = ask_model(messages, provider_name, schema)
         return text, provider_name
 
     return ask

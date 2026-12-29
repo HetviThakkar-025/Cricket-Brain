@@ -48,6 +48,8 @@ class Answer:
     attempts: int = 0
     problem: str = ""        # the technical cause when both tries failed, for us and not for visitors
     unclear_names: list = field(default_factory=list)  # filled when the status is NEEDS_CHOICE
+    story: str = ""          # the answer to a story question
+    sources: list = field(default_factory=list)  # the pieces of text the story is based on
     model_reply: str = ""    # also for NEEDS_CHOICE: the model's text, to use again with the choice
 
 
@@ -154,6 +156,31 @@ def true_notes(notes, sql):
     return notes
 
 
+def find_match_ids(sql_text, values):
+    """Run the query that finds the match for a story. Returns a QueryResult and the match ids."""
+    result = run_sql(fill_placeholders(sql_text, values))
+    if "match_id" not in result.columns:
+        raise SqlRejected("For a STORY the query must select match_id.")
+    position = result.columns.index("match_id")
+    return result, sorted({row[position] for row in result.rows if row[position] is not None})
+
+
+def answer_with_story(question, sql_text, values, tell_story):
+    """Find the match with SQL, then tell its story from the text. Returns an Answer without its notes."""
+    result, match_ids = None, None
+    if sql_text.strip():
+        result, match_ids = find_match_ids(sql_text, values)
+        if not match_ids:
+            return Answer(NO_DATA, message="I found no match that fits this question.")
+    story = tell_story(question, match_ids)
+    if story.outcome == "good":
+        return Answer(ANSWERED, result, story=story.text, sources=story.sources)
+    if story.outcome == "not enough":
+        return Answer(NO_DATA, message="The match text does not contain an answer to this.")
+    return Answer(FAILED, message="I could not write an answer that the match text supports. Try other words.",
+                  problem=story.problem)
+
+
 def refuse(reply, model_name, attempts):
     """The Answer for a question that is not a statistics question."""
     if reply["route"] == STORY:
@@ -163,12 +190,13 @@ def refuse(reply, model_name, attempts):
                   model_name=model_name, attempts=attempts)
 
 
-def answer_question(question, ask_model, players, teams, choose, clock=time.monotonic):
+def answer_question(question, ask_model, players, teams, choose, clock=time.monotonic, tell_story=None):
     """Return an Answer.
 
     ask_model(messages) returns (text, model name). choose(typed, options) asks
     the user and returns one option or None. clock() gives the time in seconds.
-    All are passed in, so the tests can use fakes and need no key.
+    tell_story(question, match ids or None) returns a StoryResult; without it, story
+    questions are refused. All are passed in, so the tests can use fakes and need no key.
     """
     started = clock()
     chosen = {}  # so that a retry does not ask the user the same thing twice
@@ -187,7 +215,8 @@ def answer_question(question, ask_model, players, teams, choose, clock=time.mono
         text, model_name = ask_model(messages)
         try:
             reply = read_reply(text)
-            if reply["route"] in (STORY, OUT_OF_SCOPE):
+            is_story = reply["route"] == STORY
+            if reply["route"] == OUT_OF_SCOPE or (is_story and tell_story is None):
                 return refuse(reply, model_name, attempt)
 
             values, name_notes, unclear_names = {}, [], []
@@ -203,6 +232,11 @@ def answer_question(question, ask_model, players, teams, choose, clock=time.mono
             if unclear_names:
                 return Answer(NEEDS_CHOICE, message=describe_unclear(unclear_names), model_name=model_name,
                               attempts=attempt, unclear_names=unclear_names, model_reply=text)
+
+            if is_story:
+                answer = answer_with_story(question, reply["sql"], values, tell_story)
+                answer.name_notes, answer.model_name, answer.attempts = name_notes, model_name, attempt
+                return answer
 
             result = run_sql(fill_placeholders(reply["sql"], values))
             check_no_ids_shown(result, players)

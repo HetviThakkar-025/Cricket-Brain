@@ -107,7 +107,13 @@ Route:
   do not hold (for example ball speed, shot type, player age, auction price, captains or maiden overs).
 - If it asks for both a statistic and a story, use STAT, answer only the statistic and say in "notes" that
   the story part is not supported yet.
-For STORY and OUT_OF_SCOPE leave sql and names empty and give a short reason. For STAT leave reason empty.
+For OUT_OF_SCOPE leave sql and names empty and give a short reason. For STAT leave reason empty.
+For STORY give a short reason, and in sql write a query that finds the match and selects match_id, with the name
+rules above. Use every fact in the question that narrows it down: season, stage, teams, result, and also scores:
+SELECT match_id FROM matches WHERE season = 2019 AND stage = 'Final'
+SELECT match_id FROM balls WHERE batting_team = 'TEAM_1' GROUP BY match_id, innings_no HAVING sum(runs_total) = 82
+Use LIMIT only for a highest, lowest, first or latest. List in names only what the sql uses. When the question
+gives nothing that identifies a match, leave sql and names empty.
 
 If the question leaves something unclear, choose the simplest reading and say in "notes" what you chose, in
 one short sentence. Leave notes empty when there is nothing to say there. Never put a statistic in notes or reason: you have not seen any results."""

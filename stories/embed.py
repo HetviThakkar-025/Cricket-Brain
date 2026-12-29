@@ -4,11 +4,9 @@ The open-source model bge-m3 runs at Cloudflare, so this computer only sends tex
 Cloudflare understands the openai package. The key is read from .env and never printed.
 """
 
-import os
-
 import openai
 
-from ingest.settings import ENV_FILE, PROJECT_ROOT, parse_env_text
+from ingest.settings import read_secret
 
 MODEL = "@cf/baai/bge-m3"
 TIMEOUT_SECONDS = 20
@@ -16,21 +14,6 @@ TIMEOUT_SECONDS = 20
 
 class EmbeddingFailed(Exception):
     """The service did not answer, or the free daily amount is used up."""
-
-
-def read_secret(name):
-    """The value from the environment, the chosen settings file or .env, or None.
-
-    .env comes last because .env.neon-dev holds only database settings.
-    """
-    if os.environ.get(name):
-        return os.environ[name]
-    for path in (ENV_FILE, PROJECT_ROOT / ".env"):
-        if path.exists():
-            value = parse_env_text(path.read_text(encoding="utf-8")).get(name)
-            if value:
-                return value
-    return None
 
 
 def embed_texts(texts):

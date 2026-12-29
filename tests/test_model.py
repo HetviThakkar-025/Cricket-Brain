@@ -16,13 +16,13 @@ def status_error(kind, status, message="problem"):
 
 def use_fake_calls(monkeypatch, outcomes, key="secret-key"):
     """outcomes maps a provider name to a reply text or an error to raise."""
-    def fake_call(provider, key, messages):
+    def fake_call(provider, key, messages, schema):
         outcome = outcomes[provider.name]
         if isinstance(outcome, Exception):
             raise outcome
         return outcome
     monkeypatch.setattr(model, "call_provider", fake_call)
-    monkeypatch.setattr(model, "read_key", lambda name: key)
+    monkeypatch.setattr(model, "read_secret", lambda name: key)
 
 
 def test_groq_is_first(monkeypatch):
@@ -80,7 +80,7 @@ def use_groq_outcomes(monkeypatch, *outcomes):
     use_fake_calls(monkeypatch, {})
     remaining = list(outcomes)
 
-    def fake_call(provider, key, messages):
+    def fake_call(provider, key, messages, schema):
         outcome = remaining.pop(0) if provider.name == "groq" else "from gemini"
         if isinstance(outcome, Exception):
             raise outcome
