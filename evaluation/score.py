@@ -14,7 +14,8 @@ NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "
                 "eleven", "twelve"]
 
 # "X won" alone would also match "X won the toss".
-WINNING_PHRASES = ["won by", "won the match", "won the final", "won the super over", "beat", "defeated"]
+WINNING_PHRASES = ["won by", "won the match", "won the final", "won the super over",
+                   "won the second super over", "beat", "defeated"]
 
 
 # --- Statistics ---------------------------------------------------------------

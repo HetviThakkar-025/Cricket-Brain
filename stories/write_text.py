@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 
 NOT_A_TEAM_WICKET = "retired hurt"
 SUPER_OVER = "super over"
+# Words, not digits: the support check accepts every digit that is in the text.
+ORDER_WORDS = ["first", "second", "third", "fourth", "fifth"]
 WICKETS_IN_AN_INNINGS = 10
 BALLS_PER_OVER = 6
 
@@ -175,12 +177,12 @@ def top_scorers_text(balls, part=""):
     return f"Most runs{part}: " + join_names(leaders) + "."
 
 
-def wicket_takers_text(balls, part=""):
-    """Every bowler with a wicket, most wickets first."""
+def wicket_takers_text(balls, team, part=""):
+    """Every bowler with a wicket, most wickets first. team is the side that bowled."""
     figures = sorted(bowling_wickets(balls).values(), key=lambda row: -row[1])
     if not figures:
         return ""
-    return f"Wickets for bowlers{part}: " + join_names([f"{name} {wickets}" for name, wickets in figures]) + "."
+    return f"Wickets for {team} bowlers{part}: " + join_names([f"{name} {wickets}" for name, wickets in figures]) + "."
 
 
 # --- The chase ----------------------------------------------------------------
@@ -207,6 +209,22 @@ def needed_text(match, innings, runs, legal_balls):
     return f"{runs_needed} needed from {count_text(balls_left, 'ball')}."
 
 
+# --- Teams and super overs ----------------------------------------------------
+
+def bowling_team(match, innings):
+    """The side that is not batting. Without its name, a bowler was once put in the batting team."""
+    return match["team2"] if innings["batting_team"] == match["team1"] else match["team1"]
+
+
+def super_over_names(innings_list):
+    """{innings number: name}. Only a match with more than one super over needs "first" and "second"."""
+    numbers = [innings["innings_no"] for innings in innings_list if innings["is_super_over"]]
+    if len(numbers) <= 2:
+        return {number: SUPER_OVER for number in numbers}
+    # Each super over is two innings, one for each team.
+    return {number: f"{ORDER_WORDS[position // 2]} {SUPER_OVER}" for position, number in enumerate(numbers)}
+
+
 # --- Titles and sentences -----------------------------------------------------
 
 def match_title(match):
@@ -218,13 +236,18 @@ def match_title(match):
     return f"IPL {match['season']} {stage}, {match['team1']} v {match['team2']}, {date}"
 
 
-def result_text(match):
+def last_super_over(super_overs):
+    """The name of the super over that decided the match."""
+    return list(super_overs.values())[-1] if super_overs else SUPER_OVER
+
+
+def result_text(match, deciding_super_over=SUPER_OVER):
     if match["outcome_result"] == "no result":
         return "The match had no result."
     if match["outcome_result"] == "tie":
         text = "The match was tied."
         if match["super_over_winner"]:
-            text += f" {match['super_over_winner']} won the super over."
+            text += f" {match['super_over_winner']} won the {deciding_super_over}."
         return text
     if match["win_by_runs"]:
         margin = count_text(match["win_by_runs"], "run")
@@ -283,33 +306,35 @@ def write_over(match, innings, over, is_last_over):
     return line
 
 
-def write_phase(match, innings, overs, last_over):
-    """The chunk for one phase of one innings."""
+def write_phase(match, innings, overs, last_over, super_overs):
+    """The chunk for one phase of one innings. super_overs comes from super_over_names."""
     phase = overs[0].phase
     first, last = overs[0], overs[-1]
     balls = [ball for over in overs for ball in over.balls]
     team = innings["batting_team"]
+    bowlers_team = bowling_team(match, innings)
 
     if phase == SUPER_OVER:
-        title = f"{match_title(match)}: {team} batting, super over"
+        title = f"{match_title(match)}: {team} batting, {super_overs[innings['innings_no']]}"
     else:
         title = f"{match_title(match)}: {team} batting, innings {innings['innings_no']}, " \
                 f"{phase} overs {first.number} to {last.number}"
 
     runs = last.runs_after - first.runs_before
     wickets = last.wickets_after - first.wickets_before
-    opening = f"{team} scored {count_text(runs, 'run')} and lost {count_text(wickets, 'wicket')}, " \
+    opening = f"{team} batted and {bowlers_team} bowled. " \
+              f"{team} scored {count_text(runs, 'run')} and lost {count_text(wickets, 'wicket')}, " \
               f"going from {score_text(first.runs_before, first.wickets_before)} " \
               f"to {score_text(last.runs_after, last.wickets_after)}."
     needed = needed_text(match, innings, first.runs_before, first.legal_balls_before)
     if needed:
         opening += " At the start: " + needed
     if last is last_over:
-        opening += " " + result_text(match) if innings["target_runs"] is not None else ""
+        opening += " " + result_text(match, last_super_over(super_overs)) if innings["target_runs"] is not None else ""
 
     lines = [opening]
     part = "" if phase == SUPER_OVER else " in these overs"
-    for sentence in (top_scorers_text(balls, part), wicket_takers_text(balls, part)):
+    for sentence in (top_scorers_text(balls, part), wicket_takers_text(balls, bowlers_team, part)):
         if sentence:
             lines.append(sentence)
     for over in overs:
@@ -323,7 +348,8 @@ def write_match_summary(match, innings_list):
     place = match["venue"]
     if match["city"] and match["city"] not in place:
         place += f", {match['city']}"
-    lines = [f"Played at {place}. {result_text(match)}"]
+    super_overs = super_over_names(innings_list)
+    lines = [f"Played at {place}. {result_text(match, last_super_over(super_overs))}"]
     if match["toss_winner"]:
         lines.append(f"{match['toss_winner']} won the toss and chose to {match['toss_decision']}.")
     for innings in innings_list:
@@ -331,9 +357,13 @@ def write_match_summary(match, innings_list):
         if not overs:
             continue  # rain can end a match before an innings has a ball
         end = overs[-1]
-        where = " in the super over" if innings["is_super_over"] else f" in {overs_text(end.legal_balls_after)} overs"
+        if innings["is_super_over"]:
+            where = f" in the {super_overs[innings['innings_no']]}"
+        else:
+            where = f" in {overs_text(end.legal_balls_after)} overs"
         line = f"{innings['batting_team']} scored {score_text(end.runs_after, end.wickets_after)}{where}."
-        for sentence in (top_scorers_text(innings["balls"]), wicket_takers_text(innings["balls"])):
+        wickets_text = wicket_takers_text(innings["balls"], bowling_team(match, innings))
+        for sentence in (top_scorers_text(innings["balls"]), wickets_text):
             if sentence:
                 line += " " + sentence
         lines.append(line)
@@ -346,11 +376,12 @@ def write_match_summary(match, innings_list):
 def write_chunks(match, innings_list):
     """All the text for one match: the summary, then each phase in order."""
     chunks = [write_match_summary(match, innings_list)]
+    super_overs = super_over_names(innings_list)
     for innings in innings_list:
         overs = split_into_overs(innings["balls"])
         phases = {}  # a dict keeps the phases in the order they were played
         for over in overs:
             phases.setdefault(over.phase, []).append(over)
         for phase_overs in phases.values():
-            chunks.append(write_phase(match, innings, phase_overs, last_over=overs[-1]))
+            chunks.append(write_phase(match, innings, phase_overs, overs[-1], super_overs))
     return chunks

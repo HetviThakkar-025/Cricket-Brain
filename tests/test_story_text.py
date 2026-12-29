@@ -7,11 +7,12 @@ import pytest
 
 from ingest.db import connect
 from stories.read_match import read_match
-from stories.write_text import (SUPER_OVER, balls_in_target, count_team_wickets, describe_ball, describe_wicket,
+from stories.write_text import (SUPER_OVER, balls_in_target, bowling_team, count_team_wickets, describe_ball, describe_wicket,
                                 match_title, needed_text, result_text, score_text, split_into_overs,
-                                top_scorers_text, wicket_takers_text, write_chunks)
+                                super_over_names, top_scorers_text, wicket_takers_text, write_chunks)
 
 FINAL_2019 = 1181768
+TWO_SUPER_OVERS = 1216517  # Mumbai Indians v Kings XI Punjab, 18 October 2020
 
 
 def make_ball(**changes):
@@ -72,7 +73,27 @@ def test_retired_hurt_is_not_a_team_wicket():
 
 
 def test_run_out_is_not_a_bowler_wicket():
-    assert wicket_takers_text([make_ball(wickets=[make_wicket("run out", is_bowler_wicket=False)])]) == ""
+    assert wicket_takers_text([make_ball(wickets=[make_wicket("run out", is_bowler_wicket=False)])], "Blues") == ""
+
+
+def test_wickets_name_the_bowling_team():
+    balls = [make_ball(wickets=[make_wicket("bowled")])]
+    assert wicket_takers_text(balls, "Blues", " in these overs") == "Wickets for Blues bowlers in these overs: Z 1."
+
+
+@pytest.mark.parametrize("batting, bowling", [("Reds", "Blues"), ("Blues", "Reds")])
+def test_bowling_team(batting, bowling):
+    assert bowling_team(make_match(), {"batting_team": batting}) == bowling
+
+
+@pytest.mark.parametrize("super_over_innings, expected", [
+    ([], {}),
+    ([3, 4], {3: "super over", 4: "super over"}),
+    ([3, 4, 5, 6], {3: "first super over", 4: "first super over", 5: "second super over", 6: "second super over"}),
+])
+def test_super_over_names(super_over_innings, expected):
+    innings_list = [{"innings_no": number, "is_super_over": number in super_over_innings} for number in range(1, 7)]
+    assert super_over_names(innings_list) == expected
 
 
 def test_shared_top_score_names_everyone():
@@ -162,6 +183,42 @@ def test_final_2019(connection):
         "Over 20 (last over), bowled by SL Malinga: 7 runs and 2 wickets. At the start of this over: "
         "9 needed from 6 balls. Ball by ball: SR Watson 1; RA Jadeja 1; "
         "SR Watson 2; SR Watson 1 (SR Watson run out); SN Thakur 2; SN Thakur no run (SN Thakur lbw). Score 148/7.")
+
+
+def test_each_innings_names_the_bowling_team(connection):
+    summary, *phases = write_chunks(*read_match(connection, FINAL_2019))
+    assert phases[0].text.startswith("Mumbai Indians batted and Chennai Super Kings bowled.")
+    assert phases[-1].text.startswith("Chennai Super Kings batted and Mumbai Indians bowled.")
+    assert "Wickets for Mumbai Indians bowlers in these overs: JJ Bumrah 1 and SL Malinga 1." in phases[-1].text
+    assert "Wickets for Chennai Super Kings bowlers: DL Chahar 3" in summary.text
+    assert "Wickets for Mumbai Indians bowlers: JJ Bumrah 2" in summary.text
+
+
+def test_the_bowling_team_agrees_with_the_squads(connection):
+    """In every innings of every match, the bowlers are in the squad of the team we name."""
+    rows = connection.execute("""
+        SELECT DISTINCT t1.name, t2.name, bat.name, squad.name
+        FROM deliveries d
+        JOIN innings i ON i.match_id = d.match_id AND i.innings_no = d.innings_no
+        JOIN matches m ON m.match_id = d.match_id
+        JOIN teams t1 ON t1.team_id = m.team1_id
+        JOIN teams t2 ON t2.team_id = m.team2_id
+        JOIN teams bat ON bat.team_id = i.batting_team_id
+        JOIN match_players mp ON mp.match_id = d.match_id AND mp.player_id = d.bowler_id
+        JOIN teams squad ON squad.team_id = mp.team_id""").fetchall()
+    assert rows
+    for team1, team2, batting, squad in rows:
+        assert bowling_team({"team1": team1, "team2": team2}, {"batting_team": batting}) == squad
+
+
+def test_two_super_overs_are_told_in_order(connection):
+    summary, *phases = write_chunks(*read_match(connection, TWO_SUPER_OVERS))
+    titles = [chunk.title.split(": ")[-1] for chunk in phases if chunk.phase == SUPER_OVER]
+    assert titles == ["Kings XI Punjab batting, first super over", "Mumbai Indians batting, first super over",
+                      "Mumbai Indians batting, second super over", "Kings XI Punjab batting, second super over"]
+    assert "Kings XI Punjab won the second super over." in summary.text
+    assert "Mumbai Indians scored 5/1 in the first super over." in summary.text
+    assert "Kings XI Punjab scored 15/0 in the second super over." in summary.text
 
 
 def test_five_sixes_in_a_row_are_counted(connection):

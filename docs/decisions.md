@@ -26,6 +26,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-018](#d-018-wait-for-short-rate-limits-and-reuse-the-query-after-a-name-choice) | Wait for short rate limits and reuse the query after a name choice | 2026-12-28 |
 | [D-019](#d-019-move-the-api-from-render-to-vercel) | Move the API from Render to Vercel | 2026-12-29 |
 | [D-020](#d-020-use-open-source-embedding-and-reranking-models-hosted-by-cloudflare) | Use open-source embedding and reranking models hosted by Cloudflare | 2026-12-29 |
+| [D-021](#d-021-name-the-bowling-team-and-the-order-of-super-overs-in-the-story-text) | Name the bowling team and the order of super overs in the story text | 2026-12-29 |
 
 ---
 
@@ -468,3 +469,25 @@ By my estimate, a full load uses about a third of one day's free amount, so I ca
 ### Alternatives considered
 
 Google was rejected because of the daily limit. Local models were rejected because of memory. Jina was rejected because its free tokens are a fixed total.
+
+---
+
+## D-021: Name the bowling team and the order of super overs in the story text
+
+**Date:** 2026-12-29
+
+### Context
+
+A story about the 2019 final said that Malinga bowled for Chennai, but he played for Mumbai. The text it used named the batting team and the bowler, but never said which team the bowler played for. In the one match with two super overs, the text called both of them "the super over", so their order was lost.
+
+### Decision
+
+Each piece of text about an innings starts by saying which team batted and which bowled, and the lists of wicket-takers name their team, also in the match summary. This adds to the templates in D-008. When a match has more than one super over, the text calls them the first and the second super over. I use words and not digits, because the support check accepts any digit that appears in the text.
+
+### Consequences
+
+The text now states the fact that the wrong answer needed, but I have not proved that its absence caused the mistake: in a small test, three answers from the old text and three from the new text all avoided it. All 8,589 texts changed, so all their embeddings must be made again. The support check still cannot catch a wrong claim made only of words that are in the text, so I keep reading the stories in the evaluation.
+
+### Alternatives considered
+
+Naming the team in every line for an over would be the hardest to misread, but it repeats the name many times and uses more of the free token limit. Naming it only in the title was rejected because the title already holds both teams. A code check for phrases such as "bowled for" was rejected because it would miss other wordings.

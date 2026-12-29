@@ -10,6 +10,9 @@ from ask.model import ModelFailed
 from ask.run_sql import QueryResult, run_sql
 from evaluation import run
 from evaluation.score import contains, only_failed_safely, score_statistic, score_story, score_trap
+from ingest.db import connect
+from stories.read_match import read_matches
+from stories.write_text import write_chunks
 
 
 def statistic(*rows, status=ANSWERED):
@@ -70,6 +73,7 @@ STORY = {"must_contain": [["Malinga"], ["1 run", "148/7"]], "must_not_contain": 
     ("Mumbai won by 1 run.", "missing: Malinga"),
     ("Malinga bowled it.", "missing: 1 run or 148/7"),
     ("Malinga bowled it and CSK won by 1 run.", "must not say: CSK won by"),
+    ("Malinga bowled it, 1 run, and CSK won the second super over.", "must not say: CSK won the second super over"),
     ("Malinga saw six sixes and lost by 1 run.", "must not say: six sixes"),
 ])
 def test_story(story, reason):
@@ -120,6 +124,16 @@ def test_every_correct_query_runs():
     for question in run.load_questions():
         if question["kind"] == "statistic":
             assert run_sql(question["answer_sql"]).rows, question["id"]
+
+
+def test_story_facts_are_in_the_story_text():
+    """After a change to the templates, every required fact must still be there to find."""
+    stories = {question["match_id"]: question for question in run.load_questions() if question["kind"] == "story"}
+    with connect() as connection:
+        for match, innings_list in read_matches(connection, stories):
+            question = stories[match["match_id"]]
+            text = "\n".join(chunk.title + "\n" + chunk.text for chunk in write_chunks(match, innings_list))
+            assert score_story({"status": ANSWERED, "story": text}, question) == (True, ""), question["id"]
 
 
 # --- The run ------------------------------------------------------------------
