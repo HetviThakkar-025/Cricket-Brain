@@ -159,8 +159,17 @@ def test_final_2019(connection):
     assert "Mumbai Indians won by 1 run." in chunks[0].text
     last_over = chunks[-1].text.splitlines()[-1]
     assert last_over == (
-        "Over 20 (last over), bowled by SL Malinga: 7 runs and 2 wickets. Ball by ball: SR Watson 1; RA Jadeja 1; "
+        "Over 20 (last over), bowled by SL Malinga: 7 runs and 2 wickets. At the start of this over: "
+        "9 needed from 6 balls. Ball by ball: SR Watson 1; RA Jadeja 1; "
         "SR Watson 2; SR Watson 1 (SR Watson run out); SN Thakur 2; SN Thakur no run (SN Thakur lbw). Score 148/7.")
+
+
+def test_five_sixes_in_a_row_are_counted(connection):
+    match_id = connection.execute("SELECT match_id FROM matches WHERE start_date = '2023-04-09'"
+                                  " AND win_by_wickets = 3").fetchone()[0]
+    chunk = write_chunks(*read_match(connection, match_id))[-1]
+    assert chunk.text.splitlines()[-1].endswith("RK Singh hit 5 sixes. Score 207/7.")
+    assert "Most runs in these overs: RK Singh" in chunk.text  # not his whole innings
 
 
 def test_unknown_match(connection):

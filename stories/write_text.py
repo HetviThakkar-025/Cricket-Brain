@@ -162,22 +162,25 @@ def bowling_wickets(balls):
     return figures
 
 
-def top_scorers_text(balls):
-    """The highest score, with every batter who shares it. Empty when nobody scored."""
+def top_scorers_text(balls, part=""):
+    """The highest score, with every batter who shares it. Empty when nobody scored.
+
+    part, such as " in these overs", says that this is not a whole innings.
+    """
     figures = batting_figures(balls).values()
     best = max((runs for _, runs, _ in figures), default=0)
     if best == 0:
         return ""
     leaders = [f"{name} {runs} ({count_text(faced, 'ball')})" for name, runs, faced in figures if runs == best]
-    return "Most runs: " + join_names(leaders) + "."
+    return f"Most runs{part}: " + join_names(leaders) + "."
 
 
-def wicket_takers_text(balls):
+def wicket_takers_text(balls, part=""):
     """Every bowler with a wicket, most wickets first."""
     figures = sorted(bowling_wickets(balls).values(), key=lambda row: -row[1])
     if not figures:
         return ""
-    return "Wickets for bowlers: " + join_names([f"{name} {wickets}" for name, wickets in figures]) + "."
+    return f"Wickets for bowlers{part}: " + join_names([f"{name} {wickets}" for name, wickets in figures]) + "."
 
 
 # --- The chase ----------------------------------------------------------------
@@ -237,6 +240,17 @@ def score_text(runs, wickets):
 
 # --- Chunks -------------------------------------------------------------------
 
+def boundaries_text(balls):
+    """Who hit how many fours and sixes: " RK Singh hit 5 sixes."."""
+    text = ""
+    for word, plural, key in [("four", "fours", "is_four"), ("six", "sixes", "is_six")]:
+        hitters = [ball["batter"] for ball in balls if ball[key]]
+        for name in dict.fromkeys(hitters):
+            times = hitters.count(name)
+            text += f" {name} hit a {word}." if times == 1 else f" {name} hit {times} {plural}."
+    return text
+
+
 def write_over(match, innings, over, is_last_over):
     """One line for an over. The last over of an innings is told ball by ball."""
     runs = over.runs_after - over.runs_before
@@ -251,13 +265,13 @@ def write_over(match, innings, over, is_last_over):
     line += "."
 
     if is_last_over:
+        # Also said at the end of the over before, but there the model overlooked it.
+        needed_at_start = needed_text(match, innings, over.runs_before, over.legal_balls_before)
+        if needed_at_start:
+            line += f" At the start of this over: {needed_at_start}"
         line += " Ball by ball: " + "; ".join(describe_ball(ball) for ball in over.balls) + "."
-    else:
-        for word, key in [("four", "is_four"), ("six", "is_six")]:
-            hitters = [ball["batter"] for ball in over.balls if ball[key]]
-            for name in dict.fromkeys(hitters):
-                times = hitters.count(name)
-                line += f" {name} hit " + (f"a {word}." if times == 1 else f"{times} {word}{'es' if word == 'six' else 's'}.")
+    line += boundaries_text(over.balls)
+    if not is_last_over:
         for ball in over.balls:
             for wicket in ball["wickets"]:
                 line += f" {describe_wicket(wicket)}."
@@ -294,7 +308,8 @@ def write_phase(match, innings, overs, last_over):
         opening += " " + result_text(match) if innings["target_runs"] is not None else ""
 
     lines = [opening]
-    for sentence in (top_scorers_text(balls), wicket_takers_text(balls)):
+    part = "" if phase == SUPER_OVER else " in these overs"
+    for sentence in (top_scorers_text(balls, part), wicket_takers_text(balls, part)):
         if sentence:
             lines.append(sentence)
     for over in overs:

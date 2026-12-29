@@ -39,6 +39,32 @@ def test_a_name_from_the_question_may_be_repeated():
     assert find_unsupported("The text does not mention Dhoni.", "What did Dhoni do?", SOURCE, SURNAMES) == []
 
 
+CHASE = "Over 19: 7 runs. Score 141/5. 9 needed from 6 balls. Over 20: 7 runs."
+
+
+@pytest.mark.parametrize("answer, missing", [
+    ("They needed 9 runs and scored 7.", []),
+    ("9 runs were needed and 7 came.", []),
+    ("With 9 needed from 6 balls, 7 came.", []),
+    ("They needed 7 runs and scored exactly 7.", ["7 needed"]),  # a real wrong answer from the live site
+    ("7 runs were required.", ["7 needed"]),
+])
+def test_needed_runs_must_be_the_needed_runs(answer, missing):
+    assert find_unsupported(answer, "", CHASE, SURNAMES) == missing
+
+
+@pytest.mark.parametrize("answer, missing", [
+    ("Watson hit five consecutive sixes.", []),
+    ("Watson hit 5 sixes and a four.", []),
+    ("Watson hit six consecutive sixes.", ["six sixes"]),  # another wrong answer from the live site
+    ("Watson hit 4 sixes.", ["4 sixes"]),
+    ("Watson hit five fours.", ["five fours"]),
+])
+def test_number_of_boundaries(answer, missing):
+    source = "Over 14 brought 6 runs. SR Watson hit 5 sixes. SR Watson hit a four. Score 4/0."
+    assert find_unsupported(answer, "", source, SURNAMES) == missing
+
+
 def test_short_and_full_names_are_accepted_but_not_their_numbers():
     names = "CSK, Lasith Malinga, Team 99"
     assert find_unsupported("CSK lost to Lasith Malinga.", "", SOURCE, SURNAMES, names) == []
