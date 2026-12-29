@@ -7,7 +7,7 @@ import pytest
 
 from ingest.db import connect
 from stories.load import load_stories, make_chunk_id
-from stories.search import search_chunks
+from stories.search import search_keywords
 from stories.write_text import Chunk
 
 FINAL_2019 = 1181768
@@ -80,7 +80,7 @@ def test_players_are_only_those_who_took_part(connection):
 # --- Searching ----------------------------------------------------------------
 
 def found_ids(connection, question, **labels):
-    return [chunk["chunk_id"] for chunk in search_chunks(connection, question, **labels)]
+    return [chunk["chunk_id"] for chunk in search_keywords(connection, question, **labels)]
 
 
 @pytest.mark.parametrize("question", ["Malinga last over", "Lasith Malinga in the last over"])
@@ -89,7 +89,7 @@ def test_last_over_of_the_final(connection, question):
 
 
 def test_stage_keeps_the_elimination_final_out(connection):
-    found = search_chunks(connection, "Who won the 2016 final?", season=2016, stage="Final")
+    found = search_keywords(connection, "Who won the 2016 final?", season=2016, stage="Final")
     assert {chunk["match_id"] for chunk in found} == {981019}
 
 
@@ -99,10 +99,10 @@ def test_phase_finds_real_super_overs(connection):
 
 
 def test_current_team_name_finds_the_old_name(connection):
-    found = search_chunks(connection, "Gayle sixes", season=2013, team="Royal Challengers Bengaluru")
+    found = search_keywords(connection, "Gayle sixes", season=2013, team="Royal Challengers Bengaluru")
     assert found and all("Royal Challengers Bangalore" in chunk["title"] for chunk in found)
 
 
 @pytest.mark.parametrize("question", ["", "the of", "zzzz", "Malinga's & | ! (over"])
 def test_strange_questions_do_not_fail(connection, question):
-    search_chunks(connection, question)
+    search_keywords(connection, question)
