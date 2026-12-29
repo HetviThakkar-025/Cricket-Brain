@@ -4,7 +4,7 @@ Ask a cricket question in plain English and get an answer you can check.
 
 Cricket Brain answers questions about IPL cricket from ball-by-ball data. Every answer comes with its evidence: the SQL query and result rows for a statistic, or the source passages for a match story. When the data cannot answer a question, it says so instead of guessing.
 
-**Try it: https://cricket-brain.onrender.com** (free hosting: after a quiet period, the first visit can take about a minute)
+**Try it: https://cricket-brain.vercel.app** (free hosting: after a quiet period, the first visit can be slower)
 
 > **Status:** in progress. Statistics questions work on the web page and from the command line. Match stories are not ready yet.
 
@@ -108,7 +108,7 @@ Every significant design choice is recorded with its reasons and the alternative
 
 ## Tech stack
 
-Python, PostgreSQL (hosted on Neon), FastAPI (hosted on Render), sqlglot, pytest, and language models through Groq (`openai/gpt-oss-120b`) and Google (`gemini-3.5-flash-lite`). Planned: pgvector, Redis and Docker.
+Python, PostgreSQL (hosted on Neon), FastAPI (hosted on Vercel), sqlglot, pytest, and language models through Groq (`openai/gpt-oss-120b`) and Google (`gemini-3.5-flash-lite`). Planned: pgvector, Redis and Docker.
 
 ## Data
 
