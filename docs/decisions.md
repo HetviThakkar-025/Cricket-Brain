@@ -23,6 +23,8 @@ This log records the significant design decisions for the project: what was deci
 | [D-016](#d-016-resolve-names-in-ordered-steps-and-ask-when-the-match-is-unclear) | Resolve names in ordered steps and ask when the match is unclear | 2026-12-27 |
 | [D-017](#d-017-write-each-query-with-one-model-call-and-let-code-fill-in-names-and-print-the-answer) | Write each query with one model call and let code fill in names and print the answer | 2026-12-27 |
 | [D-018](#d-018-wait-for-short-rate-limits-and-reuse-the-query-after-a-name-choice) | Wait for short rate limits and reuse the query after a name choice | 2026-12-28 |
+| [D-019](#d-019-move-the-api-from-render-to-vercel) | Move the API from Render to Vercel | 2026-12-29 |
+| [D-020](#d-020-use-open-source-embedding-and-reranking-models-hosted-by-cloudflare) | Use open-source embedding and reranking models hosted by Cloudflare | 2026-12-29 |
 
 ---
 
@@ -395,3 +397,47 @@ A name choice is now almost instant and uses no quota. Some answers take up to 1
 ### Alternatives considered
 
 A longer wait was rejected because visitors may leave. Groq's paid plan was rejected for now because the site has few visitors. Showing an error at once was rejected because the wait is often only a few seconds.
+
+---
+
+## D-019: Move the API from Render to Vercel
+
+**Date:** 2026-12-29
+
+### Context
+
+Render's free server sleeps after 15 minutes without visitors. A visitor then saw a 502 error, and waking took about 27 seconds. The link is on my CV, and I want no running costs.
+
+### Decision
+
+The API and web page run on Vercel's free plan, in Singapore near the database. This replaces the Render part of D-014. The database stays on Neon.
+
+### Consequences
+
+After 24 quiet minutes, the first visit took 5 seconds with no error. The answer cache is in memory, so it can be lost whenever Vercel stops the app or starts another copy.
+
+### Alternatives considered
+
+Render's $7 plan was rejected because of the cost. Regular pings to keep Render awake were rejected because its rules forbid bypassing usage restrictions. Hugging Face was rejected because its free plan no longer runs this kind of app.
+
+---
+
+## D-020: Use open-source embedding and reranking models hosted by Cloudflare
+
+**Date:** 2026-12-29
+
+### Context
+
+D-011 chose Google's embedding model and a local reranker. Google's free plan allows 1,000 texts a day and counts each one separately, so loading 8,589 pieces would take 9 days, and again after every change to the text. My laptop has 8 GB of memory, which is tight for local models.
+
+### Decision
+
+Embeddings come from `bge-m3` and reranking from `bge-reranker-base`, both hosted by Cloudflare. This changes D-011; the rest of it stays.
+
+### Consequences
+
+By my estimate, a full load uses about a third of one day's free amount, so I can improve the text and load it again. When the free amount runs out or the service fails, search uses keywords alone.
+
+### Alternatives considered
+
+Google was rejected because of the daily limit. Local models were rejected because of memory. Jina was rejected because its free tokens are a fixed total.
