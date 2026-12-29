@@ -11,8 +11,9 @@ import sys
 
 from ask.answer import NO_DATA, answer_question
 from ask.find_names import load_players, load_teams
-from ask.model import PROVIDERS, ModelFailed, ask_model, make_asker
-from ingest.db import connect, connect_for_names
+from ask.model import PROVIDERS, ModelFailed, make_asker
+from ingest.db import connect_for_names
+from stories.tell import make_story_teller, stories_are_on
 
 MAX_OPTIONS = 10
 
@@ -50,34 +51,6 @@ def format_table(columns, rows):
     lines.insert(1, ["-" * width for width in widths])
     return "\n".join("  ".join(cell.ljust(width) for cell, width in zip(line, widths)).rstrip()
                      for line in lines)
-
-
-def make_story_teller(players, only_model=None):
-    """Return tell_story for answer_question, or None when this database has no story text."""
-    connection = connect()
-    connection.read_only = True
-    connection.autocommit = True
-    if connection.execute("SELECT to_regclass('story_chunks')").fetchone()[0] is None:
-        connection.close()
-        return None
-
-    def tell_story(question, match_ids):
-        # Loading LangGraph takes seconds, so statistics questions do not wait for it.
-        from stories.flow import answer_story
-        from stories.search import search_stories
-
-        def ask_writer(messages, schema):
-            # Free to use either model: writing needs nothing from the call that found the match,
-            # and that call may have used up the first model's limit for this minute.
-            return ask_model(messages, only_model, schema)
-
-        def search(question, match_ids, limit):
-            return search_stories(connection, question, limit, match_ids=match_ids)[0]
-
-        surnames = {player.name.split()[-1] for player in players}
-        return answer_story(question, match_ids, search, ask_writer, surnames)
-
-    return tell_story
 
 
 def format_story(answer):
@@ -131,7 +104,7 @@ def main():
     try:
         answer = answer_question(
             arguments.question, make_asker(arguments.model), players, teams, choose_from_keyboard,
-            tell_story=make_story_teller(players, arguments.model),
+            tell_story=make_story_teller(players, arguments.model) if stories_are_on() else None,
         )
     except ModelFailed as error:
         raise SystemExit(str(error))

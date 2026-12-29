@@ -22,6 +22,7 @@ from ask.__main__ import load_names
 from ask.answer import FAILED, NEEDS_CHOICE, answer_question, choose_from, option_key
 from ask.model import ModelFailed, make_asker
 from ingest.settings import PROJECT_ROOT, READER_KEYS, load_db_settings
+from stories.tell import make_story_teller, stories_are_on
 
 WEB_FOLDER = PROJECT_ROOT / "web"
 
@@ -58,9 +59,16 @@ class UnclearNameReply(BaseModel):
     options: list[NameOption]
 
 
+class SourceReply(BaseModel):
+    title: str
+    text: str
+
+
 class AskReply(BaseModel):
     status: str
     message: str = ""
+    story: str = ""  # the answer to a story question, instead of columns and rows
+    sources: list[SourceReply] = []  # the text the story is based on
     columns: list[str] = []
     rows: list[list[Any]] = []
     was_cut: bool = False  # True when there were more rows than we show
@@ -78,6 +86,7 @@ async def prepare(app):
     load_db_settings(READER_KEYS)
     # Names change only when new matches are loaded; restart the server after that.
     app.state.players, app.state.teams = load_names()
+    app.state.stories_on = stories_are_on()
     yield
 
 
@@ -106,7 +115,12 @@ def build_reply(answer):
                      model=answer.model_name, attempts=answer.attempts)
     if answer.model_notes:
         reply.notes.append(answer.model_notes)
-    if answer.result is not None:
+    if answer.story:
+        reply.story = answer.story
+        reply.sources = [SourceReply(title=source["title"], text=source["text"]) for source in answer.sources]
+        # The query only found the match, so its rows are not the answer.
+        reply.sql = answer.result.sql if answer.result is not None else ""
+    elif answer.result is not None:
         reply.columns = answer.result.columns
         reply.rows = [[to_json_value(value) for value in row] for row in answer.result.rows]
         reply.was_cut = answer.result.was_cut
@@ -165,8 +179,9 @@ def ask(body: AskRequest, request: Request) -> AskReply:
         return saved_reply
 
     state = request.app.state
+    tell_story = make_story_teller(state.players) if state.stories_on else None
     answer = answer_question(body.question, make_asker_for(body.question, body.choices),
-                             state.players, state.teams, choose_from(body.choices))
+                             state.players, state.teams, choose_from(body.choices), tell_story=tell_story)
     if answer.status == NEEDS_CHOICE:
         waiting_replies.save(body.question, {}, (answer.model_reply, answer.model_name))
     reply = build_reply(answer)

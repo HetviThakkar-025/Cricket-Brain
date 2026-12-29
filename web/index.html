@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cricket Brain: ask the IPL a question</title>
-  <meta name="description" content="Ask an IPL statistics question in plain English and see the evidence behind the answer.">
+  <meta name="description" content="Ask about IPL statistics or how a match unfolded, in plain English, and see the evidence behind the answer.">
   <link rel="icon" href="/static/ball.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -13,7 +13,7 @@
     <div class="wrap">
       <p class="brand"><img src="/static/ball.svg" alt="" width="26" height="26"> Cricket Brain</p>
       <h1>Ask the IPL a question.</h1>
-      <p class="intro">Every ball from 2008 to 2026, in plain English. You see the numbers and the query that found them.</p>
+      <p class="intro">Every ball from 2008 to 2026, in plain English. Ask for a statistic or the story of a match, and see the evidence behind it.</p>
 
       <form id="ask-form">
         <label class="hidden" for="question">Your question</label>
@@ -25,7 +25,7 @@
       <div id="examples" class="examples" aria-label="Example questions">
         <button type="button">Who took the most wickets in 2024?</button>
         <button type="button">How many runs did Rohit score against CSK?</button>
-        <button type="button">Who had the best economy in the powerplay in 2022?</button>
+        <button type="button">What happened in the last over of the 2019 final?</button>
         <button type="button">How many runs did Pandya score in 2023?</button>
       </div>
     </div>
@@ -36,9 +36,10 @@
   </main>
 
   <footer class="wrap">
-    <p>Statistics only for now: no predictions, opinions or match stories. A language model writes each query, so
-      check the query when an answer matters.</p>
-    <p>Your question is sent to Groq or Google to write the query. Please leave personal details out.</p>
+    <p>Statistics and match stories, but no predictions or opinions. A language model writes each query and story, so
+      check the evidence when an answer matters.</p>
+    <p>Your question is sent to Groq or Google to write the answer, and to Cloudflare to search match stories. Please
+      leave personal details out.</p>
     <p>Contains information from <a href="https://cricsheet.org">Cricsheet</a>, which is made available under the
       <a href="https://opendatacommons.org/licenses/by/1-0/">ODC Attribution License</a>.
       <a href="https://github.com/HetviThakkar-025/Cricket-Brain">Source code</a></p>

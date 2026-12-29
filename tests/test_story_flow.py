@@ -6,6 +6,7 @@ import pytest
 
 from ask.__main__ import format_answer, load_names
 from ask.answer import ANSWERED, FAILED, NEEDS_CHOICE, NO_DATA, NOT_SUPPORTED, answer_question
+from stories import search, tell
 from stories.flow import FIRST_LIMIT, GOOD, NOT_ENOUGH, WIDE_LIMIT, WRONG, StoryResult, answer_story
 from stories.rerank import rerank
 from stories.support import find_unsupported
@@ -13,7 +14,7 @@ from tests.test_answer import FakeModel, no_choice, reply
 
 SURNAMES = {"Malinga", "Dhoni", "Watson"}
 SOURCE = "IPL 2019 Final\nOver 20, bowled by SL Malinga: 7 runs and 2 wickets. SR Watson hit a six. Score 148/7."
-CHUNKS = [{"chunk_id": str(number), "title": "IPL 2019 Final", "text": SOURCE} for number in range(10)]
+CHUNKS = [{"chunk_id": str(number), "title": "IPL 2019 Final", "text": SOURCE, "other_names": "CSK, Lasith Malinga"} for number in range(10)]
 
 
 # --- Support check ------------------------------------------------------------
@@ -36,6 +37,12 @@ def test_unsupported(answer, missing):
 
 def test_a_name_from_the_question_may_be_repeated():
     assert find_unsupported("The text does not mention Dhoni.", "What did Dhoni do?", SOURCE, SURNAMES) == []
+
+
+def test_short_and_full_names_are_accepted_but_not_their_numbers():
+    names = "CSK, Lasith Malinga, Team 99"
+    assert find_unsupported("CSK lost to Lasith Malinga.", "", SOURCE, SURNAMES, names) == []
+    assert find_unsupported("CSK scored 99.", "", SOURCE, SURNAMES, names) == ["99"]
 
 
 # --- The flow -----------------------------------------------------------------
@@ -64,6 +71,11 @@ def test_good_answer_needs_one_try():
     assert (result.outcome, result.text, result.tries) == (GOOD, "Malinga conceded 7 runs.", 1)
     assert result.sources == [CHUNKS[1]]  # only the text it used
     assert limits == [FIRST_LIMIT]
+
+
+def test_team_short_name_is_accepted_in_an_answer():
+    result, _, _ = run(draft("Malinga conceded 7 runs against CSK."))
+    assert result.outcome == GOOD
 
 
 def test_too_little_text_widens_the_search_once():
@@ -125,7 +137,7 @@ def names():
     return load_names()
 
 
-def ask(names, model_reply, outcome=GOOD):
+def ask(names, *model_replies, outcome=GOOD):
     asked = []
 
     def tell_story(question, match_ids):
@@ -133,7 +145,7 @@ def ask(names, model_reply, outcome=GOOD):
         return StoryResult(outcome, "The story." if outcome == GOOD else "", CHUNKS[:1], problem="cause")
 
     question = "Describe the 2019 final with Kohli and Pandya"
-    return answer_question(question, FakeModel(model_reply), *names, no_choice, tell_story=tell_story), asked
+    return answer_question(question, FakeModel(*model_replies), *names, no_choice, tell_story=tell_story), asked
 
 
 def test_sql_finds_the_match(names):
@@ -149,8 +161,15 @@ def test_no_sql_searches_every_match(names):
 
 
 def test_no_such_match_tells_no_story(names):
-    answer, asked = ask(names, reply("SELECT match_id FROM matches WHERE season = 1990", route="STORY"))
-    assert (answer.status, asked) == (NO_DATA, [])
+    nothing = reply("SELECT match_id FROM matches WHERE season = 1990", route="STORY")
+    answer, asked = ask(names, nothing, nothing)
+    assert (answer.status, answer.attempts, asked) == (NO_DATA, 2, [])
+
+
+def test_empty_match_search_is_corrected_once(names):
+    nothing = reply("SELECT match_id FROM matches WHERE season = 1990", route="STORY")
+    answer, asked = ask(names, nothing, reply(FINAL_SQL, route="STORY"))
+    assert (answer.status, answer.attempts, asked) == (ANSWERED, 2, [[1181768]])
 
 
 def test_unclear_name_is_asked_for_stories_too(names):
@@ -161,7 +180,7 @@ def test_unclear_name_is_asked_for_stories_too(names):
 
 @pytest.mark.parametrize("outcome, status", [(NOT_ENOUGH, NO_DATA), (WRONG, FAILED)])
 def test_failed_story_shows_a_message(names, outcome, status):
-    answer, _ = ask(names, reply(FINAL_SQL, route="STORY"), outcome)
+    answer, _ = ask(names, reply(FINAL_SQL, route="STORY"), outcome=outcome)
     assert (answer.status, answer.story) == (status, "")
     assert answer.message
 
@@ -174,15 +193,11 @@ def test_stories_are_refused_when_switched_off(names):
 
 def test_writing_may_use_the_other_model(monkeypatch):
     """The model that found the match can be out of quota when the story is written."""
-    from ask import __main__ as command
-    from stories import flow, search
-
     class FakeConnection:
-        def execute(self, sql):
-            return self
+        closed = False
 
-        def fetchone(self):
-            return ["story_chunks"]
+        def close(self):
+            FakeConnection.closed = True
 
     used = []
 
@@ -190,9 +205,17 @@ def test_writing_may_use_the_other_model(monkeypatch):
         used.append(only)
         return draft(), "gemini"
 
-    monkeypatch.setattr(command, "connect", FakeConnection)
-    monkeypatch.setattr(command, "ask_model", fake_ask_model)
+    monkeypatch.setattr(tell, "connect_for_stories", FakeConnection)
+    monkeypatch.setattr(tell, "ask_model", fake_ask_model)
     monkeypatch.setattr(search, "search_stories", lambda connection, question, limit, match_ids: (CHUNKS[:limit], None))
-    result = command.make_story_teller(players=[])("What happened?", [1])
-    assert (result.outcome, result.model_name) == (flow.GOOD, "gemini")
+    result = tell.make_story_teller(players=[])("What happened?", [1])
+    assert (result.outcome, result.model_name) == (GOOD, "gemini")
     assert used == [None]  # not tied to one model
+    assert FakeConnection.closed
+
+
+def test_stories_need_their_password(monkeypatch):
+    def no_settings(keys):
+        raise SystemExit("Missing database settings: STORIES_PASSWORD")
+    monkeypatch.setattr(tell, "load_db_settings", no_settings)
+    assert tell.stories_are_on() is False

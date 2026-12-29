@@ -34,7 +34,7 @@ KEYWORD_SQL = f"""
 WITH question AS (
     SELECT replace(plainto_tsquery('english', %(question)s)::text, ' & ', ' | ')::tsquery AS words
 )
-SELECT s.chunk_id, s.match_id, s.title, s.text
+SELECT s.chunk_id, s.match_id, s.title, s.text, s.other_names
 FROM story_chunks s, question
 WHERE s.search_words @@ words AND {FILTERS}
 ORDER BY ts_rank(s.search_words, words) DESC, s.chunk_id
@@ -43,7 +43,7 @@ LIMIT %(limit)s
 
 # <=> is the cosine distance: the smaller it is, the closer the meaning.
 MEANING_SQL = f"""
-SELECT s.chunk_id, s.match_id, s.title, s.text
+SELECT s.chunk_id, s.match_id, s.title, s.text, s.other_names
 FROM story_chunks s
 JOIN story_embeddings e ON e.chunk_id = s.chunk_id AND e.model = %(model)s
 WHERE {FILTERS}

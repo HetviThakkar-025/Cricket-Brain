@@ -2,10 +2,11 @@
 
 import psycopg
 
-from ingest.settings import NAMES_KEYS, READER_KEYS, load_db_settings
+from ingest.settings import NAMES_KEYS, READER_KEYS, STORIES_KEYS, load_db_settings
 
 READER = "cricket_reader"
 NAMES_READER = "cricket_names"
+STORIES_READER = "cricket_stories"
 
 
 def choose_sslmode(host):
@@ -58,4 +59,17 @@ def connect_for_names():
         dbname=settings["PGDATABASE"],
         user=NAMES_READER,
         password=settings["NAMES_PASSWORD"],
+    )
+
+
+def connect_for_stories():
+    """Return a connection for searching the story text. This login can read nothing else."""
+    settings = load_db_settings(STORIES_KEYS)
+    return psycopg.connect(
+        host=settings["PGHOST"],
+        port=settings["PGPORT"],
+        sslmode=choose_sslmode(settings["PGHOST"]),
+        dbname=settings["PGDATABASE"],
+        user=STORIES_READER,
+        password=settings["STORIES_PASSWORD"],
     )

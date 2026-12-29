@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from api import app as api
 from api.cache import AnswerCache
 from ask.model import ModelFailed
+from stories.flow import StoryResult
 
 INNINGS_SQL = "SELECT count(*) AS innings FROM batting_innings WHERE batter_id = 'PLAYER_1'"
 
@@ -29,6 +30,12 @@ def client():
 def empty_cache(monkeypatch):
     monkeypatch.setattr(api, "cache", AnswerCache(10))
     monkeypatch.setattr(api, "waiting_replies", AnswerCache(10))
+
+
+@pytest.fixture(autouse=True)
+def stories_off(client):
+    """The same start for every test, whatever this computer's settings are."""
+    api.app.state.stories_on = False  # monkeypatch cannot restore values of app.state
 
 
 def use_model(monkeypatch, sql="", typed=None, route="STAT", notes="", error=None):
@@ -167,7 +174,27 @@ def test_failed_answer_is_not_saved_and_hides_the_cause(client, monkeypatch):
     assert len(calls) == 4  # two tries each time
 
 
-def test_story_question(client, monkeypatch):
+def test_story_with_its_sources(client, monkeypatch):
+    use_model(monkeypatch, "SELECT match_id FROM matches WHERE season = 2019 AND stage = 'Final'", route="STORY")
+    asked = []
+
+    def tell_story(question, match_ids):
+        asked.append(match_ids)
+        source = {"chunk_id": "x", "title": "Final", "text": "Over 20: 7 runs."}
+        return StoryResult("good", "It cost 7 runs.", [source])
+
+    api.app.state.stories_on = True
+    monkeypatch.setattr(api, "make_story_teller", lambda players: tell_story)
+    for _ in range(2):
+        reply = client.post("/ask", json={"question": "Describe the 2019 final"}).json()
+        assert (reply["status"], reply["story"]) == ("answered", "It cost 7 runs.")
+        assert reply["sources"] == [{"title": "Final", "text": "Over 20: 7 runs."}]
+        assert "SELECT" in reply["sql"]
+        assert reply["rows"] == []  # match ids mean nothing to a visitor
+    assert asked == [[1181768]]  # the second reply came from the cache
+
+
+def test_story_question_when_switched_off(client, monkeypatch):
     use_model(monkeypatch, route="STORY")
     response = client.post("/ask", json={"question": "Describe the 2019 final"})
     assert response.status_code == 200

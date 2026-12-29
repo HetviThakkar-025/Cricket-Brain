@@ -50,8 +50,12 @@ def find_unsupported_names(answer, question, source, surnames):
     return missing
 
 
-def find_unsupported(answer, question, source, surnames):
-    """Everything in the answer that has no support, without repeats."""
+def find_unsupported(answer, question, source, surnames, other_names=""):
+    """Everything in the answer that has no support, without repeats.
+
+    other_names holds the full names and short names of the teams and players in the
+    source, so that CSK is accepted for Chennai Super Kings. Numbers never come from it.
+    """
     missing = find_unsupported_numbers(answer, source)
-    missing += find_unsupported_names(answer, question, source, surnames)
+    missing += find_unsupported_names(answer, question, source + " " + other_names, surnames)
     return list(dict.fromkeys(missing))

@@ -6,7 +6,7 @@ Cricket Brain answers questions about IPL cricket from ball-by-ball data. Every 
 
 **Try it: https://cricket-brain.vercel.app** (free hosting: after a quiet period, the first visit can be slower)
 
-> **Status:** in progress. Statistics questions work on the web page and from the command line. Match stories are not ready yet.
+> **Status:** in progress. Statistics and match stories work on the web page and from the command line. A proper evaluation is next.
 
 ## What it will answer
 
@@ -44,12 +44,12 @@ If a name is unclear, such as Pandya, it asks which player you mean.
 
 ## How it works
 
-Steps 1 to 3 work today for statistics. Stories and the verification step are planned.
+All four steps work today.
 
 1. **Ingestion:** 1,243 IPL match files (2008 to 2026, about 296,000 deliveries) are validated and loaded into PostgreSQL. Cricket rules such as legal balls, free hits and match phases are computed once at load time and tested.
 2. **Routing:** each question is classified as a statistic, a story or out of scope, in the same model call that writes the query. A question that needs both gets its statistics part answered for now.
-3. **Answering:** statistics go through a guarded text-to-SQL step (read-only access, SELECT only, time and row limits). The language model writes the query, and code fills in the players and prints the result. Stories will go through hybrid search with reranking.
-4. **Verification:** every number and name in the answer must appear in the evidence, otherwise the system retries or declines to answer.
+3. **Answering:** statistics go through a guarded text-to-SQL step (read-only access, SELECT only, time and row limits). The language model writes the query, and code fills in the players and prints the result. For a story, SQL finds the match, hybrid search (keywords and meaning) picks from text written from the ball data, and the model writes a short answer. When the text is not enough, the search is widened once.
+4. **Verification:** every number and name in a story must appear in its source text, otherwise the system retries once or declines to answer. Statistics are printed directly from the query result.
 
 ## Run it yourself
 
@@ -80,14 +80,23 @@ You need Python 3.12, PostgreSQL 16 and a free API key from [Groq](https://conso
    python -m ingest.apply_views
    ```
 
-6. **Ask a question:**
+6. **Match stories (optional).** They need the [pgvector](https://github.com/pgvector/pgvector) extension and a free [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) token. Without pgvector, skip the second command and stories use keyword search only. Fill in `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `STORIES_PASSWORD` in `.env`, then run:
+
+   ```
+   python -m stories.load
+   python -m stories.embed_chunks
+   python -m stories.setup_login
+   ```
+
+7. **Ask a question:**
 
    ```
    python -m ask "Who took the most wickets in 2024?"
+   python -m ask "What happened in the last over of the 2019 final?"
    python -m ask --model gemini "Who took the most wickets in 2024?"
    ```
 
-7. **Or use the web page:** start the server and open http://127.0.0.1:8000. The API itself can be tried at http://127.0.0.1:8000/docs.
+8. **Or use the web page:** start the server and open http://127.0.0.1:8000. The API itself can be tried at http://127.0.0.1:8000/docs.
 
    ```
    python -m uvicorn api.app:app
@@ -97,7 +106,7 @@ You need Python 3.12, PostgreSQL 16 and a free API key from [Groq](https://conso
 
 Run the tests with `python -m pytest`. They need the loaded database but no API key. Some check exact totals for the 1,243 matches, so they fail if you load newer data.
 
-Your question is sent to Groq or Google. Google may use free-tier prompts to improve its products, so leave personal details out.
+Your question is sent to Groq or Google, and story questions also to Cloudflare for the search. Google may use free-tier prompts to improve its products, so leave personal details out.
 
 ## Design
 
@@ -108,7 +117,7 @@ Every significant design choice is recorded with its reasons and the alternative
 
 ## Tech stack
 
-Python, PostgreSQL (hosted on Neon), FastAPI (hosted on Vercel), sqlglot, pytest, and language models through Groq (`openai/gpt-oss-120b`) and Google (`gemini-3.5-flash-lite`). Planned: pgvector, Redis and Docker.
+Python, PostgreSQL (hosted on Neon), FastAPI (hosted on Vercel), pgvector, LangGraph, `bge-m3` embeddings (hosted on Cloudflare), sqlglot, pytest, and language models through Groq (`openai/gpt-oss-120b`) and Google (`gemini-3.5-flash-lite`). Planned: Redis and Docker.
 
 ## Data
 

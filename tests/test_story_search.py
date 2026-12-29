@@ -3,9 +3,10 @@
 Tests that write do so in a transaction that is rolled back.
 """
 
+import psycopg
 import pytest
 
-from ingest.db import connect
+from ingest.db import connect, connect_for_stories
 from stories.load import load_stories, make_chunk_id
 from stories.search import search_keywords
 from stories.write_text import Chunk
@@ -106,3 +107,32 @@ def test_current_team_name_finds_the_old_name(connection):
 @pytest.mark.parametrize("question", ["", "the of", "zzzz", "Malinga's & | ! (over"])
 def test_strange_questions_do_not_fail(connection, question):
     search_keywords(connection, question)
+
+
+# --- The login of the public server -------------------------------------------
+
+@pytest.fixture
+def stories_reader():
+    """Not read-only, so permissions are tested alone."""
+    connection = connect_for_stories()
+    connection.read_only = False
+    yield connection
+    connection.rollback()
+    connection.close()
+
+
+def test_stories_reader_can_search(stories_reader):
+    assert found_ids(stories_reader, "Malinga last over", season=2019, stage="Final")[0] == f"{FINAL_2019}-2-death"
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT * FROM players",
+    "SELECT raw FROM source_files",
+    "SELECT * FROM stats.balls",
+    "UPDATE story_chunks SET text = 'x'",
+    "DELETE FROM story_chunks",
+    "CREATE TABLE public.mine (x int)",
+])
+def test_stories_reader_is_refused_everything_else(stories_reader, sql):
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        stories_reader.execute(sql)

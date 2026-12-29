@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS story_chunks (
 
     title       text NOT NULL,
     text        text NOT NULL,
-    other_names text NOT NULL,        -- full names and nicknames, for searching only; never shown
+    other_names text NOT NULL,        -- full names and nicknames, for searching and checking; never shown
 
     -- What keyword search reads. A word in the title counts most, in other_names least.
     search_words tsvector NOT NULL GENERATED ALWAYS AS (

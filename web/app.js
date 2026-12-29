@@ -97,7 +97,9 @@ function showReply(question, choices, reply) {
     showChoices(question, choices, reply.unclear_names);
     return;
   }
-  if (reply.status === "answered") {
+  if (reply.story) {
+    showStory(reply);
+  } else if (reply.status === "answered") {
     answerBox.append(makeResult(reply.columns, reply.rows));
   } else {
     answerBox.append(makeElement("p", "message", reply.message || "No matching data."));
@@ -107,6 +109,18 @@ function showReply(question, choices, reply) {
   }
   showNotes(reply.notes);
   if (reply.sql) showQuery(reply);
+}
+
+// The short answer, with the text it is based on closed underneath.
+function showStory(reply) {
+  answerBox.append(makeElement("p", "story", reply.story));
+  const details = makeElement("details");
+  details.append(makeElement("summary", "", "Show the source text"));
+  for (const source of reply.sources) {
+    details.append(makeElement("p", "source-title", source.title));
+    details.append(makeElement("p", "source-text", source.text));
+  }
+  answerBox.append(details);
 }
 
 // One single value is shown large; anything else becomes a table.

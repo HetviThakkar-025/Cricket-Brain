@@ -30,6 +30,10 @@ class NameNotFound(Exception):
     """No player or team has this name. Only the user can fix this, so no retry."""
 
 
+class NoMatchFound(Exception):
+    """The query for a story found no match. The model may try once more with other conditions."""
+
+
 @dataclass
 class UnclearName:
     typed: str     # the words in the question
@@ -171,7 +175,7 @@ def answer_with_story(question, sql_text, values, tell_story):
     if sql_text.strip():
         result, match_ids = find_match_ids(sql_text, values)
         if not match_ids:
-            return Answer(NO_DATA, message="I found no match that fits this question.")
+            raise NoMatchFound("The query found no match. Check each condition, or use fewer of them.")
     story = tell_story(question, match_ids)
     if story.outcome == "good":
         return Answer(ANSWERED, result, story=story.text, sources=story.sources)
@@ -245,11 +249,15 @@ def answer_question(question, ask_model, players, teams, choose, clock=time.mono
                           model_name, attempt)
         except NameNotFound as error:
             return Answer(FAILED, message=str(error), model_name=model_name, attempts=attempt)
-        except (ReplyInvalid, SqlRejected, QueryFailed) as error:
+        except (ReplyInvalid, SqlRejected, QueryFailed, NoMatchFound) as error:
             last_error = str(error)
+            no_match = isinstance(error, NoMatchFound)
             messages = build_retry_messages(messages, text, error)
         if clock() - started > LATEST_RETRY_SECONDS:
             break
 
+    if no_match:
+        return Answer(NO_DATA, message="I found no match that fits this question.",
+                      model_name=model_name, attempts=attempt)
     return Answer(FAILED, message="I could not answer this. Try other words, or a simpler question.",
                   model_name=model_name, attempts=attempt, problem=last_error)

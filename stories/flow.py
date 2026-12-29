@@ -77,7 +77,8 @@ def build_flow(search, ask_model, surnames):
 
         sources = [state["chunks"][number - 1] for number in dict.fromkeys(draft["used"])]
         source_text = "\n".join(chunk["title"] + "\n" + chunk["text"] for chunk in sources)
-        missing = find_unsupported(draft["answer"], state["question"], source_text, surnames)
+        other_names = " ".join(chunk["other_names"] for chunk in sources)
+        missing = find_unsupported(draft["answer"], state["question"], source_text, surnames, other_names)
         if missing:
             return {"outcome": WRONG, "problem": f"These are not in the texts you used: {', '.join(missing)}."}
         return {"outcome": GOOD, "answer": draft["answer"].strip(), "sources": sources, "problem": ""}
