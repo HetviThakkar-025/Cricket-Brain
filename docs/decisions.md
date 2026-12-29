@@ -13,6 +13,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-005](#d-005-use-cricsheet-ids-for-players-and-venues-generated-ids-for-franchises-and-one-alias-table) | Use Cricsheet ids for players and venues, generated ids for franchises, and one alias table | 2026-12-03 |
 | [D-006](#d-006-compute-row-only-rules-as-generated-columns-and-context-rules-in-python) | Compute row-only rules as generated columns and context rules in Python | 2026-12-15 |
 | [D-007](#d-007-load-each-match-file-as-one-replaceable-unit-with-blocking-checks-and-seeded-reference-data) | Load each match file as one replaceable unit, with blocking checks and seeded reference data | 2026-12-22 |
+| [D-008](#d-008-build-the-story-text-from-ball-data-and-wikipedia-finals-pages) | Build the story text from ball data and Wikipedia finals pages | 2026-12-29 |
 | [D-009](#d-009-route-each-question-inside-the-one-model-call-and-run-the-flow-in-plain-python) | Route each question inside the one model call and run the flow in plain Python | 2026-12-28 |
 | [D-010](#d-010-answer-stat-questions-with-checked-sql-over-a-small-set-of-views) | Answer stat questions with checked SQL over a small set of views | 2026-12-23 |
 | [D-013](#d-013-stay-on-free-model-plans-with-a-small-answer-cache) | Stay on free model plans with a small answer cache | 2026-12-28 |
@@ -173,6 +174,28 @@ Corrections are picked up by rerunning the loader, and a crash leaves no half-lo
 ### Alternatives considered
 
 Rebuilding the whole database on every run was rejected because one new match would reload about 296,000 rows and leave the data unavailable during the load. Upserting individual rows was rejected because a correction that shifts row positions would leave stale rows behind. Making every check block was rejected because real but unusual matches, such as rain-shortened overs, would fail to load, and making every check a warning was rejected because broken data would enter silently. Dropping `review` and `replacements` was rejected because adding them later would mean reading every file again, and modelling them now was rejected as work no question needs yet. Loading all 18,997 people from the Cricsheet register was rejected because most never played in the IPL. Scraping Cricinfo for full names was rejected on terms-of-use grounds, and a hand-written name list was rejected as manual work that misses most players. Running the database in Docker from the start was rejected because of the memory cost on my laptop.
+
+---
+
+## D-008: Build the story text from ball data and Wikipedia finals pages
+
+**Date:** 2026-12-29
+
+### Context
+
+Story questions need text to search, and Cricsheet has no commentary. I do have every ball of 1,243 matches. Different matches read almost the same when described ball by ball, and in 530 cases the same two teams met more than once in a season.
+
+### Decision
+
+Python templates write the story text from the ball data, and the Wikipedia pages of the 19 finals add background. There is one piece of text for each innings phase, with a line per over, and one summary per match. Wikipedia pages are split by section. Each piece carries labels such as season, teams, stage, innings and phase. A search filters by these labels first, and searches everything only when the question names no match.
+
+### Consequences
+
+Every match is covered by about 8,600 pieces, and the generated numbers come from the same data as the statistics. The generated text is plain and cannot explain why something happened. Wikipedia excerpts need credit and a link under CC BY-SA. The model must read the season and teams correctly, or the filter will miss the match.
+
+### Alternatives considered
+
+Summaries written by a language model were rejected because they could contain invented details and would use my free quota. One piece per over was rejected because it gives 47,790 very similar pieces, and one per match because it is too broad. Searching by meaning alone was rejected because it could return the wrong match.
 
 ---
 
