@@ -17,6 +17,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-009](#d-009-route-each-question-inside-the-one-model-call-and-run-the-flow-in-plain-python) | Route each question inside the one model call and run the flow in plain Python | 2026-12-28 |
 | [D-010](#d-010-answer-stat-questions-with-checked-sql-over-a-small-set-of-views) | Answer stat questions with checked SQL over a small set of views | 2026-12-23 |
 | [D-011](#d-011-find-story-text-with-hybrid-search-reranking-and-a-corrective-check) | Find story text with hybrid search, reranking and a corrective check | 2026-12-29 |
+| [D-012](#d-012-evaluate-with-60-checked-questions-scored-by-code) | Evaluate with 60 checked questions, scored by code | 2026-12-29 |
 | [D-013](#d-013-stay-on-free-model-plans-with-a-small-answer-cache) | Stay on free model plans with a small answer cache | 2026-12-28 |
 | [D-014](#d-014-host-the-api-on-render-and-the-database-on-neon) | Host the API on Render and the database on Neon | 2026-12-28 |
 | [D-015](#d-015-serve-one-hand-written-web-page-from-the-api) | Serve one hand-written web page from the API | 2026-12-28 |
@@ -265,6 +266,32 @@ The flow can recover from a poor search, and wrong numbers or names are caught. 
 ### Alternatives considered
 
 Search by meaning alone was rejected because it can miss exact names. Full Self-RAG was rejected because it needs a specially trained model. A web search fallback was rejected because answers must come from sources I hold. Plain Python was a close alternative to LangGraph, but this flow has a branch and a loop. Reranking with the main model was rejected because it would use too much of my free quota.
+
+---
+
+## D-012: Evaluate with 60 checked questions, scored by code
+
+**Date:** 2026-12-29
+
+### Context
+
+I had only tried questions by hand, often the same ones I used while fixing the system, so I could not state how accurate it is. Two early live stories were wrong although they read well: one said 7 runs were needed when it was 9, and one said six sixes when there were five. The free model plan allows 100 requests a day, shared with visitors.
+
+### Decision
+
+I use 60 questions: 25 statistics, 20 stories and 15 traps, which are questions the system should refuse or ask about. I improve the system with 40 of them and hold back 20 for the final score. Each statistic has an SQL query that I checked, and its result is the correct answer. Each story lists facts it must contain and, where useful, statements it must not contain. Each trap lists the replies I accept.
+
+Code does the scoring, and I also read all 20 stories myself. For traps I report clear refusals separately from replies where the system only failed safely. An outage of the model is not scored, and that question is run again.
+
+Search is scored separately on about 30 questions with Recall@5, which is how often the right match is in the first five results, and MRR, which rewards placing it higher. This compares keywords, meaning, both merged, and merged with the reranker, and decides whether the reranker is switched on. The held-back stories are not used in that comparison.
+
+### Consequences
+
+A full run needs about 90 model requests, so it is spread over days and can be resumed. With 20 held-back questions, one answer changes the score by 5 points, so I report counts such as 17 of 20 and not only a percentage. Once I use the held-back questions to fix something, they no longer give a fair score and I need new ones. Fact lists can miss an error that nobody listed, which is why I read the stories.
+
+### Alternatives considered
+
+A language model as the judge would save reading time, but it can miss the same errors as the writer and uses the same small daily limit. A larger question set would give a steadier score, but would take many days on the free plan. Using all 60 questions for improvement would leave nothing to measure honestly.
 
 ---
 
