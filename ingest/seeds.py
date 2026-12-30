@@ -9,7 +9,7 @@ Usage:
 
 import csv
 
-from ingest.db import connect
+from ingest.db import connect, forget_saved_answers
 from ingest.settings import PROJECT_ROOT
 
 SEED_DIR = PROJECT_ROOT / "db" / "seed"
@@ -114,6 +114,7 @@ def main():
             franchise_ids = fetch_franchise_ids(cursor)
             insert_teams(cursor, team_rows, franchise_ids)
             insert_franchise_aliases(cursor, alias_pairs, franchise_ids)
+        forget_saved_answers(connection)
 
     print(f"Seeds loaded: {len(franchise_names)} franchises, {len(team_rows)} teams, "
           f"{len(alias_pairs)} franchise aliases.")

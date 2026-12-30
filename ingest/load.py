@@ -18,7 +18,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from ingest.checks import find_blocking_problems, find_warnings
-from ingest.db import connect
+from ingest.db import connect, forget_saved_answers
 from ingest.parse_match import MatchDataError, parse_match
 from ingest.settings import PROJECT_ROOT
 
@@ -230,6 +230,7 @@ def load_file(connection, path, people_register, venue_register):
 
         add_team_ids(parsed, team_ids)
         write_match(cursor, parsed, match_json, path.name, file_hash, people_register, venue_register)
+        forget_saved_answers(connection)
         return "loaded", find_warnings(parsed)
 
 

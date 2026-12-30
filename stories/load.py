@@ -12,7 +12,7 @@ Run it again after ingest.load: a match that is loaded again loses its text.
 
 import sys
 
-from ingest.db import connect
+from ingest.db import connect, forget_saved_answers
 from ingest.settings import PROJECT_ROOT
 from stories.read_match import read_matches
 from stories.write_text import write_chunks
@@ -91,6 +91,7 @@ def load_stories(connection, wanted=()):
             for chunk in write_chunks(match, innings_list):
                 rows.append(make_row(chunk, match, player_names, franchise_names))
     save_rows(connection, match_ids, rows)
+    forget_saved_answers(connection)
     return len(match_ids), len(rows)
 
 

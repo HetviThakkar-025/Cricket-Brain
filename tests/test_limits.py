@@ -120,22 +120,23 @@ def test_limits_login_is_refused_everything_else(connection, sql):
         connection.execute(sql)
 
 
-def test_login_for_the_models_sql_cannot_see_the_counts(connection):
+@pytest.mark.parametrize("table", ["question_counts", "saved_answers"])
+def test_login_for_the_models_sql_cannot_see_our_tables(connection, table):
     connection.execute("RESET ROLE")
     connection.execute(f"SET ROLE {READER}")
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
-        connection.execute("SELECT * FROM public.question_counts")
+        connection.execute(f"SELECT * FROM public.{table}")
 
 
 # --- The API ------------------------------------------------------------------
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(api, "cache", AnswerCache(10))
     monkeypatch.setattr(api, "waiting_replies", AnswerCache(10))
     with TestClient(api.app) as test_client:
         api.app.state.stories_on = False
         api.app.state.limits_on = True
+        api.app.state.answers = AnswerCache(10)
         yield test_client
 
 

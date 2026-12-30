@@ -10,7 +10,7 @@ import os
 
 from psycopg import errors, sql
 
-from ingest.db import NAMES_READER, READER, connect
+from ingest.db import NAMES_READER, READER, connect, forget_saved_answers
 from ingest.settings import ENV_FILE, PROJECT_ROOT, parse_env_text
 
 VIEWS_FILE = PROJECT_ROOT / "db" / "views.sql"
@@ -83,6 +83,7 @@ def main():
             for user, password in passwords.items():
                 if password:
                     set_password(cursor, user, password)
+        forget_saved_answers(connection)
 
     print(f"Created the stats views and functions, readable by {READER}. {NAMES_READER} can read the name tables.")
     if not has_temp_limit:

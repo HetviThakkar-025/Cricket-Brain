@@ -27,8 +27,8 @@ def client():
 
 
 @pytest.fixture(autouse=True)
-def empty_cache(monkeypatch):
-    monkeypatch.setattr(api, "cache", AnswerCache(10))
+def empty_cache(client, monkeypatch):
+    api.app.state.answers = AnswerCache(10)
     monkeypatch.setattr(api, "waiting_replies", AnswerCache(10))
 
 
@@ -185,7 +185,7 @@ def test_story_with_its_sources(client, monkeypatch):
         return StoryResult("good", "It cost 7 runs.", [source])
 
     api.app.state.stories_on = True
-    monkeypatch.setattr(api, "make_story_teller", lambda players: tell_story)
+    monkeypatch.setattr(api, "make_story_teller", lambda players, on_search_problem: tell_story)
     for _ in range(2):
         reply = client.post("/ask", json={"question": "Describe the 2019 final"}).json()
         assert (reply["status"], reply["story"]) == ("answered", "It cost 7 runs.")
@@ -193,6 +193,25 @@ def test_story_with_its_sources(client, monkeypatch):
         assert "SELECT" in reply["sql"]
         assert reply["rows"] == []  # match ids mean nothing to a visitor
     assert asked == [[1181768]]  # the second reply came from the cache
+
+
+def test_story_from_a_weaker_search_is_not_saved(client, monkeypatch):
+    use_model(monkeypatch, "SELECT match_id FROM matches WHERE season = 2019 AND stage = 'Final'", route="STORY")
+    asked = []
+
+    def make_teller(players, on_search_problem):
+        def tell_story(question, match_ids):
+            asked.append(match_ids)
+            on_search_problem("the service is down")
+            return StoryResult("good", "It cost 7 runs.", [{"title": "Final", "text": "Over 20: 7 runs."}])
+        return tell_story
+
+    api.app.state.stories_on = True
+    monkeypatch.setattr(api, "make_story_teller", make_teller)
+    for _ in range(2):
+        reply = client.post("/ask", json={"question": "Describe the 2019 final"}).json()
+        assert reply["status"] == "answered"
+    assert len(asked) == 2
 
 
 def test_story_question_when_switched_off(client, monkeypatch):

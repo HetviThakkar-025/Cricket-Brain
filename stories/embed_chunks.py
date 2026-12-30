@@ -10,7 +10,7 @@ Usage:
 
 import sys
 
-from ingest.db import connect
+from ingest.db import connect, forget_saved_answers
 from ingest.settings import PROJECT_ROOT
 from stories.embed import MODEL, EmbeddingFailed, embed_texts
 
@@ -60,6 +60,7 @@ def embed_waiting(connection, only_playoffs=False, embed=embed_texts):
         # Its own transaction, so a later failure does not undo this batch.
         with connection.transaction():
             save_embeddings(connection, batch, embeddings)
+            forget_saved_answers(connection)
         saved += len(batch)
     return saved, len(waiting), None
 

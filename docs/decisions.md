@@ -28,6 +28,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-020](#d-020-use-open-source-embedding-and-reranking-models-hosted-by-cloudflare) | Use open-source embedding and reranking models hosted by Cloudflare | 2026-12-29 |
 | [D-021](#d-021-name-the-bowling-team-and-the-order-of-super-overs-in-the-story-text) | Name the bowling team and the order of super overs in the story text | 2026-12-29 |
 | [D-022](#d-022-limit-questions-per-visitor-and-per-day-with-a-counter-in-neon) | Limit questions per visitor and per day with a counter in Neon | 2026-12-30 |
+| [D-023](#d-023-keep-saved-answers-in-neon-until-the-code-or-the-data-changes) | Keep saved answers in Neon until the code or the data changes | 2026-12-30 |
 
 ---
 
@@ -518,3 +519,29 @@ One visitor can no longer use up the day. Each new question needs one more datab
 ### Alternatives considered
 
 The Vercel Firewall alone was rejected because its free plan allows one rule with a window of at most 10 minutes, so it cannot set a daily limit. Counting in the server's memory was rejected because Vercel can run several copies of the server, each with its own count, and a restart clears it. Asking visitors to sign in was rejected because it would turn people away from a demo.
+
+---
+
+## D-023: Keep saved answers in Neon until the code or the data changes
+
+**Date:** 2026-12-30
+
+### Context
+
+The answer cache from D-013 lives in the server's memory. On Vercel it is lost when the app stops, and each copy of the server has its own, so a repeated question can use the free quota again. An answer that is kept for longer can also become wrong when the prompts, the rules or the data change.
+
+### Decision
+
+Saved answers move from memory to a Neon table. Two questions are the same when their text matches after ignoring capitals, extra spaces and a final question mark or full stop, and the same names were chosen.
+
+Each answer is saved with a fingerprint of the code: one hash of the files in `api/`, `ask/` and `stories/` and of `db/views.sql`. When any of them changes, the old answers no longer match. Every command that changes the data also deletes the saved answers in that database. As a safety net, an answer expires after 30 days, and at most 2,000 are kept.
+
+The table holds the reply and a hash of the question, not the question itself. Failed answers are not saved, and neither are stories written while the search by meaning was down. The login `cricket_limits` from D-022 may now use this table as well. The login that runs the model's SQL cannot see it.
+
+### Consequences
+
+A repeated question is free on every copy of the server and after a restart. Each question needs one more database read. If an answer cannot be saved, the visitor still gets it. I cannot see which questions are popular, and a reply can still contain a name from the question. A wrong answer is repeated until the code or data changes or it expires. The query kept for a name choice (D-018) stays in memory, so a choice handled by another copy costs one more question.
+
+### Alternatives considered
+
+Matching questions by meaning was rejected because two questions that differ only in the year look almost the same, and a wrong answer is worse than another model call. A version number changed by hand was rejected because it is easy to forget. The Git commit was rejected as the fingerprint because a change to the README would drop every answer. Keeping the memory cache in front of the table was rejected because it could return old answers after the data is loaded again. A separate login was rejected because the server would hold both passwords anyway.

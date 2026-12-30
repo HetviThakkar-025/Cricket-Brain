@@ -87,3 +87,13 @@ def connect_for_limits():
         user=LIMITS_USER,
         password=settings["LIMITS_PASSWORD"],
     )
+
+
+def forget_saved_answers(connection):
+    """Delete the saved answers, because they may not fit the new data (D-023).
+
+    Call it in the same transaction as the change. The table is missing on a
+    computer that never ran api.setup_limits.
+    """
+    if connection.execute("SELECT to_regclass('public.saved_answers')").fetchone()[0] is not None:
+        connection.execute("DELETE FROM public.saved_answers")

@@ -10,7 +10,7 @@ while we build, and reloading the data is cheap.
 
 import sys
 
-from ingest.db import connect
+from ingest.db import connect, forget_saved_answers
 from ingest.settings import PROJECT_ROOT
 
 SCHEMA_FILE = PROJECT_ROOT / "db" / "schema.sql"
@@ -52,6 +52,7 @@ def main():
                 drop_our_tables(cursor)
                 print("Dropped existing tables and views. After loading, run ingest.apply_views and stories.load again.")
             cursor.execute(schema_sql)
+        forget_saved_answers(connection)
     print(f"Created {len(OUR_TABLES)} tables from {SCHEMA_FILE.name}.")
 
 

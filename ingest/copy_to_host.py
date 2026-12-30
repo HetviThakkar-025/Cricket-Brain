@@ -24,7 +24,7 @@ from pathlib import Path
 import psycopg
 
 from ingest.apply_schema import OUR_TABLES, drop_our_tables
-from ingest.db import choose_sslmode
+from ingest.db import choose_sslmode, forget_saved_answers
 from ingest.settings import PROJECT_ROOT, REQUIRED_KEYS, parse_env_text
 
 WINDOWS_TOOLS = Path("C:/Program Files/PostgreSQL/16/bin")
@@ -66,12 +66,16 @@ def run_tool(command, settings):
         raise SystemExit(f"{Path(command[0]).stem} failed, so the copy is not complete.")
 
 
-def prepare_hosted(hosted, replace):
-    """Make sure our tables are not there yet."""
-    with psycopg.connect(
+def connect_to_hosted(hosted):
+    return psycopg.connect(
         host=hosted["PGHOST"], port=hosted["PGPORT"], dbname=hosted["PGDATABASE"],
         user=hosted["PGUSER"], password=hosted["PGPASSWORD"], sslmode=hosted["PGSSLMODE"],
-    ) as connection, connection.cursor() as cursor:
+    )
+
+
+def prepare_hosted(hosted, replace):
+    """Make sure our tables are not there yet."""
+    with connect_to_hosted(hosted) as connection, connection.cursor() as cursor:
         if replace:
             drop_our_tables(cursor)
             return
@@ -99,6 +103,8 @@ def main():
         # One transaction: either everything arrives or nothing does.
         run_tool([restore_tool, "--no-owner", "--no-privileges", "--single-transaction", "--exit-on-error",
                   f"--dbname={hosted['PGDATABASE']}", dump_file], hosted)
+    with connect_to_hosted(hosted) as connection:
+        forget_saved_answers(connection)
     print("Copied. Next: run ingest.apply_views with the hosted settings.")
 
 

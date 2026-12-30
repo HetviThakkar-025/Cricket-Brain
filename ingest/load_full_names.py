@@ -13,7 +13,7 @@ Usage:
     python -m ingest.load_full_names
 """
 
-from ingest.db import connect
+from ingest.db import connect, forget_saved_answers
 from ingest.seeds import SEED_DIR, read_csv_rows
 
 FULL_NAMES_FILE = SEED_DIR / "player_full_names.csv"
@@ -43,6 +43,7 @@ def main():
         with connection.cursor() as cursor:
             added = add_player_aliases(cursor, full_name_rows, "full_name")
             added += add_player_aliases(cursor, nickname_rows, "nickname")
+        forget_saved_answers(connection)
     print(f"Read {len(full_name_rows)} full names and {len(nickname_rows)} nicknames,"
           f" added {added} new aliases.")
 

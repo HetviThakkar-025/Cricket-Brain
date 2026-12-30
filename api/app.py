@@ -17,12 +17,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
-from api.cache import AnswerCache
+from api.cache import AnswerCache, DatabaseAnswers
 from api.limits import LimitReached, count_request, limits_are_on
 from ask.__main__ import load_names
 from ask.answer import FAILED, NEEDS_CHOICE, answer_question, choose_from, option_key
 from ask.model import ModelFailed, make_asker
-from ingest.settings import PROJECT_ROOT, READER_KEYS, load_db_settings
+from ingest.settings import PROJECT_ROOT, LIMITS_KEYS, READER_KEYS, load_db_settings
 from stories.tell import make_story_teller, stories_are_on
 
 WEB_FOLDER = PROJECT_ROOT / "web"
@@ -32,7 +32,6 @@ MAX_CHOICES = 5
 MAX_CACHED_ANSWERS = 500
 LIMIT_REACHED = "limit_reached"
 
-cache = AnswerCache(MAX_CACHED_ANSWERS)
 # What the model wrote for questions that wait for a choice between names.
 waiting_replies = AnswerCache(MAX_CACHED_ANSWERS)
 
@@ -82,6 +81,13 @@ class AskReply(BaseModel):
     data_source: str = "Cricsheet"
 
 
+def open_saved_answers(limits_on):
+    """In the database when its login is set up, else in memory."""
+    if limits_on:
+        return DatabaseAnswers(load_db_settings(LIMITS_KEYS)["LIMITS_SALT"])
+    return AnswerCache(MAX_CACHED_ANSWERS)
+
+
 @asynccontextmanager
 async def prepare(app):
     """Runs once at the start. A missing setting stops the server here, not during a question."""
@@ -90,6 +96,7 @@ async def prepare(app):
     app.state.players, app.state.teams = load_names()
     app.state.stories_on = stories_are_on()
     app.state.limits_on = limits_are_on()
+    app.state.answers = open_saved_answers(app.state.limits_on)
     yield
 
 
@@ -190,12 +197,15 @@ def health():
 # in separate threads so that other requests are not held up.
 @app.post("/ask")
 def ask(body: AskRequest, request: Request) -> AskReply:
-    saved_reply = cache.get(body.question, body.choices)
-    if saved_reply is not None:
-        return saved_reply
-
     state = request.app.state
-    tell_story = make_story_teller(state.players) if state.stories_on else None
+    saved_reply = state.answers.get(body.question, body.choices)
+    if saved_reply is not None:
+        return AskReply(**saved_reply)
+
+    search_problems = []
+    tell_story = None
+    if state.stories_on:
+        tell_story = make_story_teller(state.players, on_search_problem=search_problems.append)
 
     def count_use():
         if state.limits_on:
@@ -209,6 +219,9 @@ def ask(body: AskRequest, request: Request) -> AskReply:
     if answer.status == FAILED:
         # Not saved: another try may work. The visitor sees a plain message, the log has the cause.
         logger.warning("No answer: %s", answer.problem or answer.message)
+    elif search_problems:
+        # Not saved either: only the keyword search worked, so a later try may be better.
+        logger.warning("Story search without meaning: %s", search_problems[0])
     else:
-        cache.save(body.question, body.choices, reply)
+        state.answers.save(body.question, body.choices, reply.model_dump(mode="json"))
     return reply
