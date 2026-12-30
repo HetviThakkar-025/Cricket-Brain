@@ -2,11 +2,12 @@
 
 import psycopg
 
-from ingest.settings import NAMES_KEYS, READER_KEYS, STORIES_KEYS, load_db_settings
+from ingest.settings import LIMITS_KEYS, NAMES_KEYS, READER_KEYS, STORIES_KEYS, load_db_settings
 
 READER = "cricket_reader"
 NAMES_READER = "cricket_names"
 STORIES_READER = "cricket_stories"
+LIMITS_USER = "cricket_limits"
 
 
 def choose_sslmode(host):
@@ -72,4 +73,17 @@ def connect_for_stories():
         dbname=settings["PGDATABASE"],
         user=STORIES_READER,
         password=settings["STORIES_PASSWORD"],
+    )
+
+
+def connect_for_limits():
+    """Return a connection for counting questions (D-022). This login can use only that table."""
+    settings = load_db_settings(LIMITS_KEYS)
+    return psycopg.connect(
+        host=settings["PGHOST"],
+        port=settings["PGPORT"],
+        sslmode=choose_sslmode(settings["PGHOST"]),
+        dbname=settings["PGDATABASE"],
+        user=LIMITS_USER,
+        password=settings["LIMITS_PASSWORD"],
     )

@@ -27,6 +27,7 @@ This log records the significant design decisions for the project: what was deci
 | [D-019](#d-019-move-the-api-from-render-to-vercel) | Move the API from Render to Vercel | 2026-12-29 |
 | [D-020](#d-020-use-open-source-embedding-and-reranking-models-hosted-by-cloudflare) | Use open-source embedding and reranking models hosted by Cloudflare | 2026-12-29 |
 | [D-021](#d-021-name-the-bowling-team-and-the-order-of-super-overs-in-the-story-text) | Name the bowling team and the order of super overs in the story text | 2026-12-29 |
+| [D-022](#d-022-limit-questions-per-visitor-and-per-day-with-a-counter-in-neon) | Limit questions per visitor and per day with a counter in Neon | 2026-12-30 |
 
 ---
 
@@ -464,7 +465,7 @@ Embeddings come from `bge-m3` and reranking from `bge-reranker-base`, both hoste
 
 ### Consequences
 
-By my estimate, a full load uses about a third of one day's free amount, so I can improve the text and load it again. When the free amount runs out or the service fails, search uses keywords alone.
+I first estimated that a full load uses a third of one day's free amount, but on 2026-12-30 two loads used all of it, so I plan at most one a day. When the free amount runs out or the service fails, search uses keywords alone.
 
 ### Alternatives considered
 
@@ -491,3 +492,29 @@ The text now states the fact that the wrong answer needed, but I have not proved
 ### Alternatives considered
 
 Naming the team in every line for an over would be the hardest to misread, but it repeats the name many times and uses more of the free token limit. Naming it only in the title was rejected because the title already holds both teams. A code check for phrases such as "bowled for" was rejected because it would miss other wordings.
+
+---
+
+## D-022: Limit questions per visitor and per day with a counter in Neon
+
+**Date:** 2026-12-30
+
+### Context
+
+Anyone can send questions to the public site, and each new question uses my free model plans. Groq allows about 100 requests a day and a story needs two or three, so one visitor could use up the whole day for everyone else. The answer cache from D-013 only helps with repeated questions.
+
+### Decision
+
+A visitor can ask 10 questions a day and the whole site 40. Only questions sent to the model count: saved answers are free, and so is a name choice that reuses its query (D-018). The day starts at midnight UTC, which is 5:30 AM in India. Over the limit, the reply has status 429 and says when to come back.
+
+The counts are kept in a Neon table. It holds the day, a number of questions and a hash of the visitor's IP address, never the address itself. The hash is made with a secret salt, because without one all IPv4 addresses could be tried until one matches. The day is part of the hash, so visits on different days cannot be linked, and rows of past days are deleted. A new login, `cricket_limits`, can use only this table, and the login that runs the model's SQL cannot see it.
+
+One Vercel Firewall rule also stops bursts: at most 20 requests a minute from one address.
+
+### Consequences
+
+One visitor can no longer use up the day. Each new question needs one more database call. People who share an internet connection, such as a college network, may share one limit. If the counter cannot be reached, the question is refused, which costs little because answers need the same database. The limit of 40 is a compromise and not a guarantee: a day with mostly stories could still use up Groq's requests, and then Gemini is the backup.
+
+### Alternatives considered
+
+The Vercel Firewall alone was rejected because its free plan allows one rule with a window of at most 10 minutes, so it cannot set a daily limit. Counting in the server's memory was rejected because Vercel can run several copies of the server, each with its own count, and a restart clears it. Asking visitors to sign in was rejected because it would turn people away from a demo.

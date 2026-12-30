@@ -33,9 +33,10 @@ def empty_cache(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def stories_off(client):
+def stories_and_limits_off(client):
     """The same start for every test, whatever this computer's settings are."""
     api.app.state.stories_on = False  # monkeypatch cannot restore values of app.state
+    api.app.state.limits_on = False
 
 
 def use_model(monkeypatch, sql="", typed=None, route="STAT", notes="", error=None):

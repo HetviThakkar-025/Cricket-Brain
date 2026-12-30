@@ -8,6 +8,7 @@ const answerBox = document.getElementById("answer");
 
 const OPTIONS_SHOWN_FIRST = 8;
 const SLOW_AFTER_MS = 8000;
+const TOO_FAST = "Too many questions in a short time. Please try again in a minute.";
 const SERVICE_PROBLEM = "The service is busy or not available right now. Please try again in a minute.";
 
 function makeElement(tag, className, text) {
@@ -66,6 +67,16 @@ function showMessage(question, text) {
   answerBox.append(makeElement("p", "message", text));
 }
 
+// Our own limit sends a message. The Vercel Firewall also answers 429, without one.
+async function readLimitMessage(response) {
+  try {
+    const reply = await response.json();
+    return reply.message || TOO_FAST;
+  } catch {
+    return TOO_FAST;
+  }
+}
+
 async function ask(question, choices) {
   setBusy(true);
   const slowTimer = showLoading(question);
@@ -77,6 +88,8 @@ async function ask(question, choices) {
     });
     if (response.ok) {
       showReply(question, choices, await response.json());
+    } else if (response.status === 429) {
+      showMessage(question, await readLimitMessage(response));
     } else if (response.status === 422) {
       showMessage(question, "Please type a question of up to 300 characters.");
     } else {

@@ -1,6 +1,6 @@
 """The web API and the web page: ask a question over HTTP (D-009, D-015).
 
-Run it on this computer only; there is no rate limit yet:
+Run it on this computer (the limits per day are off unless their settings are filled in):
     python -m uvicorn api.app:app
 
 Then open http://127.0.0.1:8000 for the page, or /docs to try the API itself.
@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from api.cache import AnswerCache
+from api.limits import LimitReached, count_request, limits_are_on
 from ask.__main__ import load_names
 from ask.answer import FAILED, NEEDS_CHOICE, answer_question, choose_from, option_key
 from ask.model import ModelFailed, make_asker
@@ -29,6 +30,7 @@ WEB_FOLDER = PROJECT_ROOT / "web"
 MAX_QUESTION_LENGTH = 300
 MAX_CHOICES = 5
 MAX_CACHED_ANSWERS = 500
+LIMIT_REACHED = "limit_reached"
 
 cache = AnswerCache(MAX_CACHED_ANSWERS)
 # What the model wrote for questions that wait for a choice between names.
@@ -87,6 +89,7 @@ async def prepare(app):
     # Names change only when new matches are loaded; restart the server after that.
     app.state.players, app.state.teams = load_names()
     app.state.stories_on = stories_are_on()
+    app.state.limits_on = limits_are_on()
     yield
 
 
@@ -131,21 +134,28 @@ def build_reply(answer):
     return reply
 
 
-def make_asker_for(question, choices):
+def make_asker_for(question, choices, count_use):
     """Return the function that asks the model.
 
     After a choice between names, the first call gives back what the model
     already wrote for this question. Only the name was missing, so asking again
     would waste quota. After a restart nothing is saved, and the model is asked.
+
+    count_use() is called once, just before the model is first asked, so a reply
+    that needs no model is free. It raises LimitReached when the day is used up.
     """
     ask_model = make_asker()
     saved = waiting_replies.get(question, {}) if choices else None
+    is_counted = False
 
     def ask(messages):
-        nonlocal saved
+        nonlocal saved, is_counted
         if saved is not None:
             reply, saved = saved, None  # a corrected retry must reach the model
             return reply
+        if not is_counted:
+            count_use()
+            is_counted = True
         return ask_model(messages)
 
     return ask
@@ -158,6 +168,12 @@ def service_unavailable(request: Request, error: Exception):
     logger.error("Question failed: %s: %s", type(error).__name__, error)
     reply = AskReply(status=FAILED, message="The service is not available right now. Please try again later.")
     return JSONResponse(reply.model_dump(), status_code=503)
+
+
+@app.exception_handler(LimitReached)
+def limit_reached(request: Request, error: LimitReached):
+    reply = AskReply(status=LIMIT_REACHED, message=str(error))
+    return JSONResponse(reply.model_dump(), status_code=429)
 
 
 @app.get("/", include_in_schema=False)
@@ -180,7 +196,12 @@ def ask(body: AskRequest, request: Request) -> AskReply:
 
     state = request.app.state
     tell_story = make_story_teller(state.players) if state.stories_on else None
-    answer = answer_question(body.question, make_asker_for(body.question, body.choices),
+
+    def count_use():
+        if state.limits_on:
+            count_request(request)
+
+    answer = answer_question(body.question, make_asker_for(body.question, body.choices, count_use),
                              state.players, state.teams, choose_from(body.choices), tell_story=tell_story)
     if answer.status == NEEDS_CHOICE:
         waiting_replies.save(body.question, {}, (answer.model_reply, answer.model_name))
